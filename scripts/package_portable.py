@@ -179,6 +179,8 @@ def main() -> None:
         selected[ROOT / 'assets/icons' / name] = 'icons/' + name
     for name in ('setup_portable.py', 'portable-default.ini'):
         selected[ROOT / 'scripts' / name] = 'scripts/' + name
+    selected[ROOT / 'recomplauncher.json'] = 'recomplauncher.json'
+    selected[ROOT / 'docs/RECOMPLAUNCHER.md'] = 'docs/RECOMPLAUNCHER.md'
     for source, relative in [(ROOT / 'LICENSE', 'licenses/Lagoon-LICENSE'),
                              (ROOT / 'CREDITS.md', 'CREDITS.md'),
                              (ROOT / 'launcher/LICENSE', 'licenses/Lagoon-Companion-LICENSE'),

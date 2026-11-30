@@ -188,7 +188,7 @@ def main():
     native_cpu=build_metadata.get('native_cpu') is True
     native_only_default=build_metadata.get('native_only_default') is True
     if not a.game_exe.is_file() or not (a.launcher/'lagoon.Companion.exe').is_file() or not (a.launcher/'coreclr.dll').is_file(): raise SystemExit('Qualified game EXE and self-contained Companion are required.')
-    selected={str(ROOT/n):n for n in ['Setup Lagoon.cmd','scripts/setup_windows.ps1','scripts/preview-default.ini','rom_identity.txt','LICENSE','CREDITS.md','docs/PLAYING.md','docs/SOUNDTRACK.md']}
+    selected={str(ROOT/n):n for n in ['Setup Lagoon.cmd','scripts/setup_windows.ps1','scripts/preview-default.ini','rom_identity.txt','recomplauncher.json','docs/RECOMPLAUNCHER.md','LICENSE','CREDITS.md','docs/PLAYING.md','docs/SOUNDTRACK.md']}
     selected.update(achievement_cameo_inputs())
     selected.update(ui_font_inputs())
     selected[str(a.game_exe)]='game/LagoonSNESRecomp.exe'

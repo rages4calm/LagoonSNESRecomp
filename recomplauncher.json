@@ -1,0 +1,23 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Lagoon Companion - SNES and X68000",
+  "repo": "rages4calm/LagoonSNESRecomp",
+  "start": {
+    "program": [
+      "lagoon.Companion.exe",
+      "lagoon.Companion"
+    ]
+  },
+  "saves": [
+    "{install}/local/saves",
+    "{install}/local/config.ini",
+    "{install}/game/keybinds.ini",
+    "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/media/disk-05.xdf",
+    "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/*.rrstate",
+    "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/achievements.ini",
+    "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/atlas-history.bin",
+    "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/player.cfg",
+    "{install}/local-x68000/retrorecomp-expedition/datas/Retro-Recomp.ini"
+  ]
+}

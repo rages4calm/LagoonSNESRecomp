@@ -81,7 +81,9 @@ def main():
     assert 'lagoon.Companion.dll' in actual
     dll = args.launcher.read_bytes()
     assert dll[:2] == b'MZ' and len(dll) < 2 * 1024 * 1024
-    replacements = {'lagoon.Companion.dll': dll,
+    replacements = {'recomplauncher.json': (root / 'recomplauncher.json').read_bytes(),
+                    'docs/RECOMPLAUNCHER.md': (root / 'docs/RECOMPLAUNCHER.md').read_bytes(),
+                    'lagoon.Companion.dll': dll,
                     'docs/RECORDING.md': (root / 'docs/RECORDING.md').read_bytes(),
                     'docs/PLAYING.md': (root / 'docs/PLAYING.md').read_bytes(),
                     'docs/BUILDING.md': (root / 'docs/BUILDING.md').read_bytes(),
