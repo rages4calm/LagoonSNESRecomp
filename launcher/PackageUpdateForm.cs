@@ -94,6 +94,7 @@ internal sealed class PackageUpdateForm : Form
 
     private static void StartApply(string plan)
     {
+        PackageUpdate.RequireStandaloneUpdates();
         PackageUpdate.EnsureNoLinks(plan);
         var helper = Path.Combine(Path.GetDirectoryName(plan)!, "apply.ps1");
         PackageUpdate.EnsureNoLinks(helper);

@@ -43,6 +43,25 @@ internal static class UpdateChecks
     }
     internal static async Task Run(string root)
     {
+        var originalManager = Environment.GetEnvironmentVariable("RECOMPLAUNCHER");
+        try
+        {
+            foreach (var flag in new string?[] { null, "", "0", "true" })
+            {
+                Environment.SetEnvironmentVariable("RECOMPLAUNCHER", flag);
+                Assert(!PackageUpdate.ExternallyManaged, "Standalone update policy changed.");
+                PackageUpdate.RequireStandaloneUpdates();
+            }
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
+            Assert(PackageUpdate.ExternallyManaged, "Manager context was not detected.");
+            Refuse(PackageUpdate.RequireStandaloneUpdates, "Managed update allowed.");
+            using var client = new HttpClient();
+            Refuse(() => PackageUpdate.CheckAsync(client, CancellationToken.None).GetAwaiter().GetResult(), "Managed update check reached network.");
+            Refuse(() => PackageUpdate.PrepareArchive(null!, null!, "missing.zip", "missing-stage"), "Managed archive application allowed.");
+            Refuse(() => PackageUpdate.PrepareAsync(null!, null!, new Progress<string>(), CancellationToken.None).GetAwaiter().GetResult(), "Managed package download allowed.");
+        }
+        finally { Environment.SetEnvironmentVariable("RECOMPLAUNCHER", originalManager); }
+
         if (Directory.Exists(root)) throw new IOException("Fresh output only."); Directory.CreateDirectory(root);
         var engineFixture=Put(root,"setup-compat/game/LagoonSNESRecomp.exe","qualified native fixture");
         var setup=JsonSerializer.SerializeToNode(new {package="Lagoon-Companion-0.6.0-win-x64",native_cpu=true,native_only_default=true,game_sha256=PackageUpdate.Hash(engineFixture),generated_manifest_sha256=new string('b',64)})!;
@@ -119,6 +138,17 @@ internal static class UpdateChecks
         var runtimeProject=Path.Combine(root,"runtime-version");Put(runtimeProject,"x68000/runtime-version.json","{\"runtime_revision\":\"0.6.1\",\"presentation_version\":3}");
         Put(runtimeProject,"local-x68000/retrorecomp-expedition/lagoon-atlas-install.json","{\"runtime_revision\":\"0.6.0\",\"presentation_version\":2}"); Assert(!X68000Setup.RuntimeCurrent(runtimeProject),"Old runtime marked current.");
         Put(runtimeProject,"local-x68000/retrorecomp-expedition/lagoon-atlas-install.json","{\"runtime_revision\":\"0.6.1\",\"presentation_version\":3}");Assert(X68000Setup.RuntimeCurrent(runtimeProject),"Current runtime would rebuild.");
+        var managedCase = Fixture(root, "managed-helper");
+        var beforeManaged = File.ReadAllText(Path.Combine(managedCase.Root, "windows-preview.json"));
+        try
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
+            var blocked = await Apply(managedCase.Plan);
+            Assert(blocked.Code != 0 && blocked.Text.Contains("RecompLauncher"), "Managed recovery helper was not blocked.");
+            Assert(File.ReadAllText(Path.Combine(managedCase.Root, "windows-preview.json")) == beforeManaged, "Managed helper changed installation.");
+            Assert(File.ReadAllText(Path.Combine(managedCase.Root, "lagoon.Companion.exe")) == "old launcher", "Managed helper replaced executable.");
+        }
+        finally { Environment.SetEnvironmentVariable("RECOMPLAUNCHER", originalManager); }
         File.WriteAllText(Path.Combine(root, "receipt.json"), JsonSerializer.Serialize(new { passed = true, checks, helper = "Windows PowerShell5.1", interruption_resume = true, actual_running_image_refused = true, protected_user_data = true }));
         Console.WriteLine($"PASS: {checks} updater checks, PS5 apply/resume, tamper and running-image refusal, junction guards, data preservation.");
     }

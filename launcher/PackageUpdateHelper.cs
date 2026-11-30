@@ -7,6 +7,7 @@ param([Parameter(Mandatory=$true)][string]$PlanPath,
       [Parameter(Mandatory=$true)][string]$PlanHash,
       [int]$WaitProcessId=0,[switch]$Headless,[int]$StopAfter=0)
 $ErrorActionPreference='Stop'
+if($env:RECOMPLAUNCHER -ceq '1') { throw 'RecompLauncher manages this installation; use its update controls.' }
 $env:PSModulePath=Join-Path $PSHOME 'Modules'
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Force
 $cmp=[StringComparison]::OrdinalIgnoreCase

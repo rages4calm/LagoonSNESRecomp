@@ -104,6 +104,10 @@ internal static class Program
             button.Click += (_, _) => click(); rail.Controls.Add(button);
         }
         Add("Choose edition", choose);
+        if (PackageUpdate.ExternallyManaged)
+            rail.Controls.Add(new Label { Text = "Updates handled by RecompLauncher", Width = 170, Height = 48,
+                ForeColor = launcher.ForeColor, Margin = new Padding(0, 8, 0, 0) });
+        else
         Add("Check for updates", () => {
             if (controller.HasChanges) { MessageBox.Show(launcher, "Apply or revert your pending settings before updating.", "Lagoon updates"); return; }
             using var update = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = launcher.Icon };

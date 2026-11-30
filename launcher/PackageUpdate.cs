@@ -16,6 +16,15 @@ internal sealed record PackageUpdatePlan(int Format, string Root, string Stage, 
 
 internal static partial class PackageUpdate
 {
+    internal static bool ExternallyManaged =>
+        string.Equals(Environment.GetEnvironmentVariable("RECOMPLAUNCHER"), "1", StringComparison.Ordinal);
+
+    internal static void RequireStandaloneUpdates()
+    {
+        if (ExternallyManaged)
+            throw new InvalidOperationException("RecompLauncher manages this installation. Use its update controls; Companion updates remain available when launched normally.");
+    }
+
     internal const string LatestApi = "https://api.github.com/repos/rages4calm/LagoonSNESRecomp/releases/latest";
     internal const string Repository = "https://github.com/rages4calm/LagoonSNESRecomp";
     internal const string ManifestName = "windows-preview.json";
@@ -40,7 +49,7 @@ internal static partial class PackageUpdate
     {
         root = Path.GetFullPath(root);
         var path = Path.Combine(root, ManifestName);
-        if (!File.Exists(path)) return new(root, new Version(0, 6, 1), "", new(StringComparer.OrdinalIgnoreCase), false);
+        if (!File.Exists(path)) return new(root, new Version(0, 6, 2), "", new(StringComparer.OrdinalIgnoreCase), false);
         var (version, files) = ReadManifest(path);
         bool source = false;
         for (var dir = new DirectoryInfo(root); dir != null; dir = dir.Parent)
@@ -85,7 +94,7 @@ internal static partial class PackageUpdate
     internal static HttpClient CreateClient()
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, UseDefaultCredentials = false }) { Timeout = TimeSpan.FromMinutes(30) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.1");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.2");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;
@@ -93,6 +102,7 @@ internal static partial class PackageUpdate
 
     internal static async Task<StableUpdate> CheckAsync(HttpClient client, CancellationToken token)
     {
+        RequireStandaloneUpdates();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(30)); token = timeout.Token;
         using var response = await client.GetAsync(LatestApi, HttpCompletionOption.ResponseHeadersRead, token);
@@ -111,6 +121,7 @@ internal static partial class PackageUpdate
     internal static async Task<string> PrepareAsync(UpdatePackage current, StableUpdate release,
         IProgress<string> progress, CancellationToken token, HttpClient? downloadClient = null, string? stagingParent = null)
     {
+        RequireStandaloneUpdates();
         if (!current.CanApply) throw new InvalidOperationException("Update an extracted Windows release folder. Source checkouts are never modified by the updater.");
         if (release.Version <= current.Version) throw new InvalidOperationException("This release is already up to date.");
         CheckGamesClosed(current.Root);
@@ -148,6 +159,7 @@ internal static partial class PackageUpdate
 
     internal static string PrepareArchive(UpdatePackage current, StableUpdate release, string archive, string stage)
     {
+        RequireStandaloneUpdates();
         if (!current.CanApply || release.Version <= current.Version) throw new InvalidOperationException("This installation cannot apply that update.");
         if (new FileInfo(archive).Length != release.Size || Hash(archive) != release.Sha256) throw new InvalidDataException("The release SHA256 digest or size does not match GitHub.");
         EnsureNoLinks(current.Root); EnsureNoLinks(stage);
