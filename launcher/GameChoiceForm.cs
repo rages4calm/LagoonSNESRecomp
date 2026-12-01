@@ -65,6 +65,7 @@ internal sealed class GameChoiceForm : Form
         };
 
         var updates = new Button { Text = "Check for updates", AutoSize = true, Location = new Point(350, 328), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor };
+        if (PackageUpdate.ExternallyManaged) { updates.Text = "Updates handled by RecompLauncher"; updates.Enabled = false; }
         updates.Click += (_, _) => { using var form = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = Icon }; form.ShowDialog(this); if (form.Scheduled) Close(); };
         Controls.AddRange(new Control[] { title, subtitle, snes, x68000, saves, remember, updates });
     }

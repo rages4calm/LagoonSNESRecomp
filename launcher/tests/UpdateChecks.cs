@@ -54,11 +54,36 @@ internal static class UpdateChecks
             }
             Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
             Assert(PackageUpdate.ExternallyManaged, "Manager context was not detected.");
-            Refuse(PackageUpdate.RequireStandaloneUpdates, "Managed update allowed.");
+            Refuse(() => PackageUpdate.RequireStandaloneUpdates(), "Managed update allowed.");
             using var client = new HttpClient();
             Refuse(() => PackageUpdate.CheckAsync(client, CancellationToken.None).GetAwaiter().GetResult(), "Managed update check reached network.");
             Refuse(() => PackageUpdate.PrepareArchive(null!, null!, "missing.zip", "missing-stage"), "Managed archive application allowed.");
             Refuse(() => PackageUpdate.PrepareAsync(null!, null!, new Progress<string>(), CancellationToken.None).GetAwaiter().GetResult(), "Managed package download allowed.");
+        }
+        finally { Environment.SetEnvironmentVariable("RECOMPLAUNCHER", originalManager); }
+
+        // A RecompLauncher install opened by hand has no RECOMPLAUNCHER variable;
+        // its {install}/recompdata folder must still keep package updates off.
+        try
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", null);
+            var managedRoot = root + "-recompdata"; var folderRoot = Path.Combine(managedRoot, "detect"); Directory.CreateDirectory(folderRoot);
+            Assert(!PackageUpdate.ManagedInstall(folderRoot), "Ordinary install treated as managed.");
+            PackageUpdate.RequireStandaloneUpdates(folderRoot);
+            var marker = Path.Combine(folderRoot, PackageUpdate.ManagerDataFolder);
+            File.WriteAllText(marker, "");
+            Assert(!PackageUpdate.ManagedInstall(folderRoot), "A file named recompdata was treated as RecompLauncher's folder.");
+            File.Delete(marker); Directory.CreateDirectory(marker);
+            Assert(PackageUpdate.ManagedInstall(folderRoot), "RecompLauncher data folder was not detected.");
+            Refuse(() => PackageUpdate.RequireStandaloneUpdates(folderRoot), "Folder-managed update allowed.");
+            Refuse(() => PackageUpdate.PrepareAsync(PackageUpdate.ReadPackage(folderRoot), null!, new Progress<string>(), CancellationToken.None).GetAwaiter().GetResult(), "Folder-managed package download allowed.");
+            var folderCase = Fixture(managedRoot, "helper");
+            var beforeFolder = File.ReadAllText(Path.Combine(folderCase.Root, "windows-preview.json"));
+            Directory.CreateDirectory(Path.Combine(folderCase.Root, PackageUpdate.ManagerDataFolder));
+            var folderBlocked = await Apply(folderCase.Plan);
+            Assert(folderBlocked.Code != 0 && folderBlocked.Text.Contains("RecompLauncher"), "Folder-managed helper was not blocked.");
+            Assert(File.ReadAllText(Path.Combine(folderCase.Root, "windows-preview.json")) == beforeFolder, "Folder-managed helper changed installation.");
+            Assert(File.ReadAllText(Path.Combine(folderCase.Root, "lagoon.Companion.exe")) == "old launcher", "Folder-managed helper replaced executable.");
         }
         finally { Environment.SetEnvironmentVariable("RECOMPLAUNCHER", originalManager); }
 

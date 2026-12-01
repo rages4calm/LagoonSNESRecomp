@@ -16,11 +16,15 @@ own game as described in [the playing guide](PLAYING.md).
 
 ## Updates
 
-When RecompLauncher sets `RECOMPLAUNCHER=1`, Companion hides its package-update
-button and rejects package downloads/apply operations. Update that installation
-through RecompLauncher. Launching Companion normally still offers its existing
-GitHub updater. **Update X68000 game** remains available: it builds the installed
-runtime against the player's private game inputs rather than updating packages.
+Companion treats an installation as RecompLauncher-managed when RecompLauncher
+starts it (`RECOMPLAUNCHER=1`) or when the installation contains RecompLauncher's
+`recompdata` folder, so opening `lagoon.Companion.exe` by hand from a
+RecompLauncher install is managed too. Managed installations hide the
+package-update buttons, and package checks, downloads and apply/resume are
+refused. Update that installation through RecompLauncher. A normally extracted
+release has no `recompdata` folder and keeps its GitHub updater. **Update X68000
+game** remains available: it builds the installed runtime against the player's
+private game inputs rather than updating packages.
 
 ## Save locations
 

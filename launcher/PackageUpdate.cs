@@ -16,13 +16,22 @@ internal sealed record PackageUpdatePlan(int Format, string Root, string Stage, 
 
 internal static partial class PackageUpdate
 {
-    internal static bool ExternallyManaged =>
-        string.Equals(Environment.GetEnvironmentVariable("RECOMPLAUNCHER"), "1", StringComparison.Ordinal);
+    // RecompLauncher sets RECOMPLAUNCHER=1 only for programs it starts, and it
+    // creates {install}/recompdata before first launch (never shipped in a
+    // release). The folder keeps a RecompLauncher install managed even when a
+    // player opens lagoon.Companion.exe by hand.
+    internal const string ManagerDataFolder = "recompdata";
 
-    internal static void RequireStandaloneUpdates()
+    internal static bool ManagedInstall(string root) =>
+        string.Equals(Environment.GetEnvironmentVariable("RECOMPLAUNCHER"), "1", StringComparison.Ordinal) ||
+        Directory.Exists(Path.Combine(Path.GetFullPath(root), ManagerDataFolder));
+
+    internal static bool ExternallyManaged => ManagedInstall(FindRoot(AppContext.BaseDirectory));
+
+    internal static void RequireStandaloneUpdates(string? root = null)
     {
-        if (ExternallyManaged)
-            throw new InvalidOperationException("RecompLauncher manages this installation. Use its update controls; Companion updates remain available when launched normally.");
+        if (ExternallyManaged || (root != null && ManagedInstall(root)))
+            throw new InvalidOperationException("RecompLauncher manages this installation. Use RecompLauncher to update it.");
     }
 
     internal const string LatestApi = "https://api.github.com/repos/rages4calm/LagoonSNESRecomp/releases/latest";
@@ -94,7 +103,7 @@ internal static partial class PackageUpdate
     internal static HttpClient CreateClient()
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, UseDefaultCredentials = false }) { Timeout = TimeSpan.FromMinutes(30) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.4");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;
@@ -121,7 +130,7 @@ internal static partial class PackageUpdate
     internal static async Task<string> PrepareAsync(UpdatePackage current, StableUpdate release,
         IProgress<string> progress, CancellationToken token, HttpClient? downloadClient = null, string? stagingParent = null)
     {
-        RequireStandaloneUpdates();
+        RequireStandaloneUpdates(current?.Root);
         if (!current.CanApply) throw new InvalidOperationException("Update an extracted Windows release folder. Source checkouts are never modified by the updater.");
         if (release.Version <= current.Version) throw new InvalidOperationException("This release is already up to date.");
         CheckGamesClosed(current.Root);
@@ -159,7 +168,7 @@ internal static partial class PackageUpdate
 
     internal static string PrepareArchive(UpdatePackage current, StableUpdate release, string archive, string stage)
     {
-        RequireStandaloneUpdates();
+        RequireStandaloneUpdates(current?.Root);
         if (!current.CanApply || release.Version <= current.Version) throw new InvalidOperationException("This installation cannot apply that update.");
         if (new FileInfo(archive).Length != release.Size || Hash(archive) != release.Sha256) throw new InvalidDataException("The release SHA256 digest or size does not match GitHub.");
         EnsureNoLinks(current.Root); EnsureNoLinks(stage);

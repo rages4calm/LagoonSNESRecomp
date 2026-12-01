@@ -65,6 +65,7 @@ try {
     if($plan.Format -ne 1 -or $plan.Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unsupported update plan.' }
     $root=[IO.Path]::GetFullPath($plan.Root); $stage=[IO.Path]::GetFullPath($plan.Stage)
     NoLinks $root; NoLinks $stage
+    if([IO.Directory]::Exists([IO.Path]::Combine($root,'recompdata'))) { throw 'RecompLauncher manages this installation; use its update controls.' }
     if(![IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($PlanPath)).Equals($stage,$cmp) -or $root.Equals($stage,$cmp) -or $stage.StartsWith($root.TrimEnd('\')+'\',$cmp) -or $root.StartsWith($stage.TrimEnd('\')+'\',$cmp)) { throw 'Invalid staging directory.' }
     for($directory=New-Object IO.DirectoryInfo($root);$null -ne $directory;$directory=$directory.Parent) {
         if([IO.Directory]::Exists([IO.Path]::Combine($directory.FullName,'.git')) -or [IO.File]::Exists([IO.Path]::Combine($directory.FullName,'.git'))) { throw 'Source checkouts cannot be updated in place.' }
