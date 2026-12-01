@@ -1,6 +1,11 @@
-shaders = 1
+shaders = 2
 shader0 = lagoon-mmpx.glsl
 filter_linear0 = false
-scale_type0 = viewport
-scale0 = 1.0
+scale_type0 = source
+scale0 = 2.0
 wrap_mode0 = clamp_to_edge
+shader1 = lagoon-mmpx.glsl
+filter_linear1 = false
+scale_type1 = viewport
+scale1 = 1.0
+wrap_mode1 = clamp_to_edge

@@ -140,17 +140,38 @@ vec3 mmpx(ivec2 halfcell){
  uint color=(halfcell.y&1)==0?((halfcell.x&1)==0?J:K):((halfcell.x&1)==0?L:M);
  return vec3(float((color>>16)&255u),float((color>>8)&255u),float(color&255u))/255.0;
 }
+// lagoon-mmpx.glslp runs this file twice. Pass 0 reads the guest frame and
+// writes the 2x MMPX lattice once per guest half-pixel (exact palette colours,
+// lossless in RGBA8). Pass 1 reads that lattice per output pixel, so the
+// filter's cost no longer grows with window/display size.
+uniform sampler2D OrigTexture;
+uniform vec2 OrigTextureSize;
+vec4 latticeCell(ivec2 halfcell, vec2 source) {
+    // Same clamp mmpx() applies, so this equals calling it directly.
+    halfcell = clamp(halfcell, ivec2(0), ivec2(int(source.x)*2-1, (int(source.y)-34)*2-1));
+    return vec4(texelFetch(Texture, halfcell, 0).rgb, 1.0);
+}
 void main() {
-    vec2 p = clamp(vTexCoord * TextureSize, vec2(0.0), TextureSize - vec2(0.0001));
+    if (TextureSize == OrigTextureSize) {
+        FragColor = vec4(mmpx(ivec2(floor(vTexCoord * TextureSize * 2.0))), 1.0);
+        return;
+    }
+    vec2 source = OrigTextureSize;
+    vec2 p = clamp(vTexCoord * source, vec2(0.0), source - vec2(0.0001));
     vec2 grid = p * 2.0;
-    vec2 span = max(TextureSize * 2.0 / OutputSize, vec2(0.00001));
-    if (p.y >= TextureSize.y - 34.0) { FragColor = sourcePixel(floor(p + vec2(0.00001))); return; }
+    vec2 span = max(source * 2.0 / OutputSize, vec2(0.00001));
+    if (p.y >= source.y - 34.0) {
+        vec2 cell = clamp(floor(p + vec2(0.00001)), vec2(0.0), source - vec2(1.0));
+        FragColor = texture(OrigTexture, (cell + vec2(0.5)) / source);
+        return;
+    }
     // Sharp fractional scaling of the reconstructed 2x lattice. Only the
     // one-output-pixel edge footprint blends; interiors stay solid.
     vec2 center = floor(grid) + vec2(0.5);
     vec2 at = center + clamp((grid-center)/span, vec2(-0.5), vec2(0.5)) - vec2(0.5);
     vec2 lo = floor(at), blend = fract(at);
-    FragColor = mix(mix(vec4(mmpx(ivec2(lo)),1.0),vec4(mmpx(ivec2(lo)+ivec2(1,0)),1.0),blend.x),
-                    mix(vec4(mmpx(ivec2(lo)+ivec2(0,1)),1.0),vec4(mmpx(ivec2(lo)+ivec2(1,1)),1.0),blend.x),blend.y);
+    ivec2 l = ivec2(lo);
+    FragColor = mix(mix(latticeCell(l, source), latticeCell(l+ivec2(1,0), source), blend.x),
+                    mix(latticeCell(l+ivec2(0,1), source), latticeCell(l+ivec2(1,1), source), blend.x), blend.y);
 }
 #endif

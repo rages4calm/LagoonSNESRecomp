@@ -26,10 +26,13 @@ ID3D11RenderTargetView *target;
 ID3D11Texture2D *texture;
 ID3D11ShaderResourceView *resource;
 ID3D11VertexShader *vertex;
-ID3D11PixelShader *pixel;
+ID3D11PixelShader *pixel,*lattice_pixel;
+ID3D11Texture2D *lattice;
+ID3D11RenderTargetView *lattice_target;
+ID3D11ShaderResourceView *lattice_resource;
 ID3D11Buffer *constants;
 SDL_Window *window;
-int output_w,output_h,source_w,source_h,texture_w,texture_h;
+int output_w,output_h,source_w,source_h,texture_w,texture_h,lattice_w,lattice_h;
 bool title_ui,lost;
 std::vector<uint32_t> surface;
 std::string capture;
@@ -62,25 +65,40 @@ float3 epx(int2 halfcell){
  }
  return e;
 }
+// Pass 1: build the EPX/MMPX 2x lattice once per guest half-pixel, into a
+// (2*width)x(2*height) target. Its colours are exact guest/palette values, so
+// UNORM8 storage is lossless.
+float4 ps_lattice(V v):SV_TARGET{
+ int2 halfcell=int2(v.position.xy);
+ return float4(enhanced==2?mmpx(halfcell):epx(halfcell),1);
+}
+Texture2D<float4> lattice:register(t1);
+float3 cell(int2 halfcell){
+ // Same clamp mmpx()/epx() apply, so this equals calling them directly.
+ return lattice.Load(int3(clamp(halfcell,int2(0,0),int2(width*2-1,(height-hud)*2-1)),0)).rgb;
+}
+// Pass 2: sample that lattice per output pixel (4 loads instead of 4 full
+// filter evaluations; the filter cost no longer scales with display size).
 float4 ps(V v):SV_TARGET{
  float2 p=v.uv*float2(width,height);int2 q=int2(p+0.00001);
  float2 grid=p*2.0,span=max(footprint,float2(0.00001,0.00001));
  if(enhanced==0||q.y>=height-hud)return float4(load(q),1);
- // Reconstruct EPX's 2x lattice, then integrate only its one-output-pixel
- // edge footprint. Integer-aligned pixels remain exact; fractional zoom no
- // longer alternates between visibly uneven pixel widths. No frame history.
+ // Integrate only the lattice's one-output-pixel edge footprint.
+ // Integer-aligned pixels remain exact; fractional zoom no longer
+ // alternates between visibly uneven pixel widths. No frame history.
  float2 center=floor(grid)+0.5;
  float2 at=center+clamp((grid-center)/span,-0.5,0.5)-0.5;
  int2 lo=int2(floor(at));float2 blend=frac(at);
- float3 a=enhanced==2?lerp(mmpx(lo),mmpx(lo+int2(1,0)),blend.x):lerp(epx(lo),epx(lo+int2(1,0)),blend.x);
- float3 b=enhanced==2?lerp(mmpx(lo+int2(0,1)),mmpx(lo+int2(1,1)),blend.x):lerp(epx(lo+int2(0,1)),epx(lo+int2(1,1)),blend.x);
+ float3 a=lerp(cell(lo),cell(lo+int2(1,0)),blend.x);
+ float3 b=lerp(cell(lo+int2(0,1)),cell(lo+int2(1,1)),blend.x);
  return float4(lerp(a,b,blend.y),1);
 })";
 void destroy(){
   if(context){context->ClearState();context->Flush();}
   release(resource);release(texture);release(constants);release(pixel);release(vertex);
+  release(lattice_resource);release(lattice_target);release(lattice);release(lattice_pixel);
   release(target);release(swapchain);release(context);release(device);
-  texture_w=texture_h=output_w=output_h=0;
+  texture_w=texture_h=output_w=output_h=lattice_w=lattice_h=0;
 }
 bool initialize(SDL_Window *w){
   window=w;lost=false;
@@ -114,14 +132,17 @@ bool initialize(SDL_Window *w){
   if(factory)factory->MakeWindowAssociation(hwnd,DXGI_MWA_NO_ALT_ENTER);
   release(factory);release(adapter);release(dxdevice);
   if(!check(h,"create windowed flip swapchain")){destroy();return false;}
-  ID3DBlob *vs=nullptr,*ps=nullptr,*error=nullptr;
+  ID3DBlob *vs=nullptr,*ps=nullptr,*lps=nullptr,*error=nullptr;
   h=D3DCompile(shader,sizeof(shader)-1,"lagoon-epx",nullptr,nullptr,"vs","vs_5_0",D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&vs,&error);
   if(error){std::fprintf(stderr,"%s",(char*)error->GetBufferPointer());release(error);}
   if(SUCCEEDED(h))h=D3DCompile(shader,sizeof(shader)-1,"lagoon-epx",nullptr,nullptr,"ps","ps_5_0",D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&ps,&error);
   if(error){std::fprintf(stderr,"%s",(char*)error->GetBufferPointer());release(error);}
+  if(SUCCEEDED(h))h=D3DCompile(shader,sizeof(shader)-1,"lagoon-epx",nullptr,nullptr,"ps_lattice","ps_5_0",D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&lps,&error);
+  if(error){std::fprintf(stderr,"%s",(char*)error->GetBufferPointer());release(error);}
   if(SUCCEEDED(h))h=device->CreateVertexShader(vs->GetBufferPointer(),vs->GetBufferSize(),nullptr,&vertex);
   if(SUCCEEDED(h))h=device->CreatePixelShader(ps->GetBufferPointer(),ps->GetBufferSize(),nullptr,&pixel);
-  release(vs);release(ps);
+  if(SUCCEEDED(h))h=device->CreatePixelShader(lps->GetBufferPointer(),lps->GetBufferSize(),nullptr,&lattice_pixel);
+  release(vs);release(ps);release(lps);
   D3D11_BUFFER_DESC cb={};cb.ByteWidth=32;cb.Usage=D3D11_USAGE_DEFAULT;cb.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
   if(SUCCEEDED(h))h=device->CreateBuffer(&cb,nullptr,&constants);
   if(!check(h,"compile/create EPX pipeline")){destroy();return false;}
@@ -197,9 +218,6 @@ void end(){
   SnesDisplayAspect_ComputeViewport(source_w,source_h,w,h,
       title_ui?kSnesDisplayAspect_SquarePixels8x7:SnesDisplayAspect_Clamp(g_config.display_aspect),
       !title_ui&&g_config.ignore_aspect_ratio,false,&v);
-  D3D11_VIEWPORT viewport={(float)v.x,(float)v.y,(float)v.width,(float)v.height,0,1};
-  context->RSSetViewports(1,&viewport);context->OMSetRenderTargets(1,&target,nullptr);
-  const float black[4]={0,0,0,1};context->ClearRenderTargetView(target,black);
   struct Frame {int width,height,enhanced,hud;float footprint[2],padding[2];};
   Frame data={source_w,source_h,!title_ui&&g_config.shader?(std::strstr(g_config.shader,"lagoon-mmpx")?2:std::strstr(g_config.shader,"lagoon-epx")?1:0):0,title_ui?0:34,
       {2.0f*source_w/v.width,2.0f*source_h/v.height},{0,0}};
@@ -212,8 +230,30 @@ void end(){
   }
   context->UpdateSubresource(constants,0,nullptr,&data,0,0);
   context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-  context->VSSetShader(vertex,nullptr,0);context->PSSetShader(pixel,nullptr,0);
-  context->PSSetConstantBuffers(0,1,&constants);context->PSSetShaderResources(0,1,&resource);
+  context->VSSetShader(vertex,nullptr,0);
+  context->PSSetConstantBuffers(0,1,&constants);
+  ID3D11ShaderResourceView *none=nullptr;context->PSSetShaderResources(1,1,&none);
+  if(data.enhanced){
+    if(lattice_w!=source_w*2||lattice_h!=source_h*2){
+      release(lattice_resource);release(lattice_target);release(lattice);
+      D3D11_TEXTURE2D_DESC desc={};desc.Width=source_w*2;desc.Height=source_h*2;desc.MipLevels=desc.ArraySize=1;
+      desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;desc.SampleDesc.Count=1;desc.Usage=D3D11_USAGE_DEFAULT;
+      desc.BindFlags=D3D11_BIND_SHADER_RESOURCE|D3D11_BIND_RENDER_TARGET;
+      hr=device->CreateTexture2D(&desc,nullptr,&lattice);
+      if(SUCCEEDED(hr))hr=device->CreateRenderTargetView(lattice,nullptr,&lattice_target);
+      if(SUCCEEDED(hr))hr=device->CreateShaderResourceView(lattice,nullptr,&lattice_resource);
+      if(!check(hr,"create filter lattice")){lost=true;return;}lattice_w=source_w*2;lattice_h=source_h*2;
+    }
+    D3D11_VIEWPORT lattice_viewport={0,0,(float)lattice_w,(float)lattice_h,0,1};
+    context->RSSetViewports(1,&lattice_viewport);context->OMSetRenderTargets(1,&lattice_target,nullptr);
+    context->PSSetShader(lattice_pixel,nullptr,0);context->PSSetShaderResources(0,1,&resource);
+    context->Draw(3,0);
+  }
+  D3D11_VIEWPORT viewport={(float)v.x,(float)v.y,(float)v.width,(float)v.height,0,1};
+  context->RSSetViewports(1,&viewport);context->OMSetRenderTargets(1,&target,nullptr);
+  const float black[4]={0,0,0,1};context->ClearRenderTargetView(target,black);
+  context->PSSetShader(pixel,nullptr,0);context->PSSetShaderResources(0,1,&resource);
+  if(data.enhanced)context->PSSetShaderResources(1,1,&lattice_resource);
   context->Draw(3,0);screenshot();
   /* Hidden qualification windows have no desktop scanout. Some drivers block
    * occluded Present for250ms even though GPU readback completed; do not turn
