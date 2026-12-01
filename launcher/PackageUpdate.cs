@@ -130,7 +130,8 @@ internal static partial class PackageUpdate
     internal static async Task<string> PrepareAsync(UpdatePackage current, StableUpdate release,
         IProgress<string> progress, CancellationToken token, HttpClient? downloadClient = null, string? stagingParent = null)
     {
-        RequireStandaloneUpdates(current?.Root);
+        RequireStandaloneUpdates();
+        RequireStandaloneUpdates(current.Root);
         if (!current.CanApply) throw new InvalidOperationException("Update an extracted Windows release folder. Source checkouts are never modified by the updater.");
         if (release.Version <= current.Version) throw new InvalidOperationException("This release is already up to date.");
         CheckGamesClosed(current.Root);
@@ -168,7 +169,8 @@ internal static partial class PackageUpdate
 
     internal static string PrepareArchive(UpdatePackage current, StableUpdate release, string archive, string stage)
     {
-        RequireStandaloneUpdates(current?.Root);
+        RequireStandaloneUpdates();
+        RequireStandaloneUpdates(current.Root);
         if (!current.CanApply || release.Version <= current.Version) throw new InvalidOperationException("This installation cannot apply that update.");
         if (new FileInfo(archive).Length != release.Size || Hash(archive) != release.Sha256) throw new InvalidDataException("The release SHA256 digest or size does not match GitHub.");
         EnsureNoLinks(current.Root); EnsureNoLinks(stage);
