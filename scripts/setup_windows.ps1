@@ -29,10 +29,27 @@ $Local = Join-Path $ProjectRoot 'local'
 $ReadyPath = Join-Path $Local 'setup-ready.json'
 $Exe = Join-Path $ProjectRoot 'game/LagoonSNESRecomp.exe'
 $Config = Join-Path $Local 'config.ini'
+$Upgrade = $false
 if (Test-Path -LiteralPath $ReadyPath) {
     $Ready = Get-Content -LiteralPath $ReadyPath -Raw | ConvertFrom-Json
-    if ($Ready.package -ne $Contract.package -or $Ready.game_sha256 -ne $Contract.game_sha256 -or !(Test-Path -LiteralPath $Ready.config)) { throw 'Existing setup belongs to another package or is incomplete. Extract into a fresh folder; existing saves were preserved.' }
-    Write-Output 'Setup already complete. Existing settings and saves were preserved.'; exit 0
+    $HasConfig = $Ready.config -and (Test-Path -LiteralPath $Ready.config)
+    if ($Ready.package -eq $Contract.package -and $Ready.game_sha256 -eq $Contract.game_sha256 -and $HasConfig) {
+        Write-Output 'Setup already complete. Existing settings and saves were preserved.'; exit 0
+    }
+    # An earlier Companion release set up this same folder and the package was
+    # updated in place with a changed engine. Same generated program, same
+    # executable location, settings present: refresh the receipt and the
+    # package-managed local copies below, keeping settings and saves.
+    $Upgrade = $HasConfig -and $Ready.package -match '^Lagoon-Companion-\d+\.\d+\.\d+-win-x64$' -and
+        $Ready.generated_manifest_sha256 -eq $Contract.generated_manifest_sha256 -and $Ready.executable -and
+        [IO.Path]::GetFullPath($Ready.executable) -ieq [IO.Path]::GetFullPath($Exe)
+    if (!$Upgrade) { throw 'Existing setup belongs to another package or is incomplete. Extract into a fresh folder; existing saves were preserved.' }
+}
+# Local copies that earlier releases shipped, by package path. Only these exact
+# files are replaced during an in-place update; anything else is the user's.
+$PreviouslyShipped = @{
+    'game/assets/shaders/lagoon-mmpx.glsl'  = @('36908b29d5d76b7da75eeee0a59427f539279750bbb12dacb0a45b0ae5b61c9d')
+    'game/assets/shaders/lagoon-mmpx.glslp' = @('1f3b7488ba3506c46470b754500e4f38d4d826dfb09dd37333d1bf362c3f63d2')
 }
 New-Item -ItemType Directory -Path $Local -Force | Out-Null
 # Only tiny, reviewed shader/catalog files are copied. Never copy a ROM, save,
@@ -42,7 +59,11 @@ foreach ($File in $Contract.files.PSObject.Properties) {
         $Relative = $File.Name.Substring(5)
         $Destination = Join-Path $Local $Relative
         if (Test-Path -LiteralPath $Destination) {
-            if ((Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant() -ne $File.Value) { throw "Existing local catalog/shader differs: $Relative. Extract into a fresh folder; no local files were overwritten." }
+            $Existing = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($Existing -ne $File.Value) {
+                if (!$Upgrade -or $PreviouslyShipped[$File.Name] -notcontains $Existing) { throw "Existing local catalog/shader differs: $Relative. Extract into a fresh folder; no local files were overwritten." }
+                Copy-Item -LiteralPath (Join-Path $ProjectRoot $File.Name) -Destination $Destination -Force
+            }
         } else {
             New-Item -ItemType Directory -Path (Split-Path $Destination -Parent) -Force | Out-Null
             Copy-Item -LiteralPath (Join-Path $ProjectRoot $File.Name) -Destination $Destination
@@ -54,5 +75,6 @@ New-Item -ItemType Directory -Path (Join-Path $Local 'saves') -Force | Out-Null
 $Ready = @{package=$Contract.package; executable=$Exe; config=$Config; rom=$Rom; game_sha256=$Contract.game_sha256; generated_manifest_sha256=$Contract.generated_manifest_sha256; native_cpu=($Contract.native_cpu -eq $true); native_only_default=($Contract.native_only_default -eq $true)}
 $Temp = Join-Path $Local 'setup-ready.tmp'
 $Ready | ConvertTo-Json | Set-Content -LiteralPath $Temp -Encoding UTF8
-Move-Item -LiteralPath $Temp -Destination $ReadyPath
-Write-Output 'Setup complete. Return to Companion and press Play.'
+Move-Item -LiteralPath $Temp -Destination $ReadyPath -Force
+if ($Upgrade) { Write-Output 'Updated game setup. Existing settings and saves were preserved. Return to Companion and press Play.' }
+else { Write-Output 'Setup complete. Return to Companion and press Play.' }
