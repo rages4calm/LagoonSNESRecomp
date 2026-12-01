@@ -64,9 +64,15 @@ internal sealed class GameChoiceForm : Form
             ForeColor = Color.FromArgb(0xA3, 0xA8, 0xBB),
         };
 
-        var updates = new Button { Text = "Check for updates", AutoSize = true, Location = new Point(350, 328), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor };
-        if (PackageUpdate.ExternallyManaged) { updates.Text = "Updates handled by RecompLauncher"; updates.Enabled = false; }
-        updates.Click += (_, _) => { using var form = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = Icon }; form.ShowDialog(this); if (form.Scheduled) Close(); };
+        Control updates;
+        if (PackageUpdate.ExternallyManaged)
+            updates = new Label { Text = "Updates handled by RecompLauncher", AutoSize = true, Location = new Point(350, 334), BackColor = Color.Transparent, ForeColor = Color.FromArgb(0xA3, 0xA8, 0xBB) };
+        else
+        {
+            var button = new Button { Text = "Check for updates", AutoSize = true, Location = new Point(350, 328), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor };
+            button.Click += (_, _) => { using var form = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = Icon }; form.ShowDialog(this); if (form.Scheduled) Close(); };
+            updates = button;
+        }
         Controls.AddRange(new Control[] { title, subtitle, snes, x68000, saves, remember, updates });
     }
 
