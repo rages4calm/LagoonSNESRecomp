@@ -10,9 +10,10 @@ public sealed class X68000Adapter : JsonGameAdapterBase
     // Every qualified runtime/presentation pair stays playable until the player
     // chooses Update X68000 game; 0.6.2/4 adds the original 4:3 view, 0.6.3/5
     // the door-step fix, minimum damage and the EXP/gold cheat, 0.6.4/6 text speed
-    // on every text box and Instant text.
+    // on every text box and Instant text, 0.6.5/7 Instant at the shared glyph
+    // timing routine, 0.6.6/8 the host following the game's real 55.46 Hz rate.
     private static readonly (string Revision, int Presentation)[] QualifiedRuntimes =
-        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6), ("0.6.5", 7) };
+        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6), ("0.6.5", 7), ("0.6.6", 8) };
     private static readonly ProfileDescriptor EnhancedGame =
         new("enhanced-expedition", "X68000 Enhanced", "x68000-enhanced-expedition");
     private static readonly string PlayerName = OperatingSystem.IsWindows() ? "Lagoon - English.exe" : "Lagoon - English";

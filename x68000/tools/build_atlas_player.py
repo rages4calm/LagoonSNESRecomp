@@ -133,9 +133,18 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "   p1 = lagoon_text_speed_input(p1);"),
             ("   fast_forward = x_fast_forward();",
              "   lagoon_boot_prepare(p1);\n   fast_forward = lagoon_game_fast_forward();"),
+            # The windowed player copies frame_seconds from fps only once, at
+            # start, while the core still reports its 61.46 Hz boot mode. Lagoon
+            # then switches the CRTC to 55.46 Hz and the core reports it, but
+            # the kit kept pacing, syncing and stretching sound for 61.46 Hz.
+            # On a 60 Hz screen Locked engaged: the game ran 8% fast and the
+            # sound queue grew by seconds per minute. Follow the reported rate;
+            # the kit re-decides its sync whenever frame_seconds changes.
             ("   if (!host_frame() || quit_requested || core_error) return false;",
              "   lagoon_guest_fixes();\n   lagoon_capture_world_epoch();\n"
-             "   if (!host_frame() || quit_requested || core_error) return false;"),
+             "   if (!host_frame() || quit_requested || core_error) return false;\n"
+             "   if (fps >= 20.0 && fps <= 120.0 && rrhk_adapter()->frame_seconds != 1.0 / fps)\n"
+             "      ((RrhkMachine *)rrhk_adapter())->frame_seconds = 1.0 / fps;"),
             ("   return !frame_limit || frame_number < frame_limit;",
              "   if (lagoon_menu_input.remaining) --lagoon_menu_input.remaining;\n"
              "   lagoon_note_position();\n   return !frame_limit || frame_number < frame_limit;"),
@@ -200,11 +209,12 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "int lagoon_load_reward_rate(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"reward_rate\", 2, rr_options.file), 2, 8); }\n"
              "bool rrhk_sound_toggle_mute(void)"),
         ))
-        # The X68000 runs at 61.46 Hz. Auto locks to the display only within 1%,
-        # so on a 60 Hz screen it ran free with vsync off: a repeated or torn
-        # frame every ~0.7 s, most visible when the field scrolls sideways.
         # Locked (within 3%) presents each frame on a refresh and follows the
-        # screen with the audio rate. A choice made in the menu still wins.
+        # screen with the audio rate; Auto locks only within 1%. A choice made
+        # in the menu still wins. Lagoon plays at 55.46 Hz, not the 61.46 Hz
+        # boot mode this once assumed: with the rate followed (x_run_frame
+        # above) a 60 Hz screen is 7.6% away and runs free with the sound
+        # pacing the game; only 54-57 Hz screens lock.
         write_patch(video, ((
             'rr_ini_int(rrhk.video_section, L"sync", RRHK_SYNC_AUTO, rrhk.read_file) : RRHK_SYNC_AUTO;',
             'rr_ini_int(rrhk.video_section, L"sync", RRHK_SYNC_LOCKED, rrhk.read_file) : RRHK_SYNC_LOCKED;',

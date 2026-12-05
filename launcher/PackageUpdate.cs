@@ -58,7 +58,7 @@ internal static partial class PackageUpdate
     {
         root = Path.GetFullPath(root);
         var path = Path.Combine(root, ManifestName);
-        if (!File.Exists(path)) return new(root, new Version(0, 6, 8), "", new(StringComparer.OrdinalIgnoreCase), false);
+        if (!File.Exists(path)) return new(root, new Version(0, 6, 9), "", new(StringComparer.OrdinalIgnoreCase), false);
         var (version, files) = ReadManifest(path);
         bool source = false;
         for (var dir = new DirectoryInfo(root); dir != null; dir = dir.Parent)
@@ -103,7 +103,7 @@ internal static partial class PackageUpdate
     internal static HttpClient CreateClient()
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, UseDefaultCredentials = false }) { Timeout = TimeSpan.FromMinutes(30) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.8");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.9");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;

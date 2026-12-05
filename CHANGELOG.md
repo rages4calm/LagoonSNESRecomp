@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.9 — December 5, 2026
+
+- **X68000 sound no longer drifts behind the game on 60 Hz screens.** The player
+  kept the X68000's 61.46 Hz boot rate after Lagoon switched to its real
+  55.46 Hz mode. On a 60 Hz screen, display sync then locked to the wrong rate:
+  the game ran about 8% fast and sound fell further behind every minute
+  (seconds of delay on sword hits, shield bumps, jumps and shop sounds). The
+  player now follows the rate the game actually runs at. Screens at 75 Hz and
+  above were never affected.
+- X68000 runtime 0.6.6/view8. After updating Companion, run **Update X68000
+  game** once. Saves, settings and quick states are kept.
+
 ## 0.6.8 — December 5, 2026
 
 - X68000 Instant text now bypasses the common post-glyph timing routine, including animated and specially delayed text. The previous two branch patches missed those paths.
