@@ -133,7 +133,14 @@ def prepare_disks(files, directory):
         return english
     system = next((path for path in images.values() if zlib.crc32(path.read_bytes()) == 0x684A43EF), None)
     if system is None:
-        raise ValueError("Add the supported Japanese System DIM or English 0.9b System DIM to Inputs.")
+        candidates = [path for name, paths in files.items() if name.endswith(".dim") for path in paths]
+        found = "; ".join(f"{path.name}: {path.stat().st_size} bytes, CRC32 {zlib.crc32(path.read_bytes()):08X}"
+                          for path in candidates[:8]) or "no DIM files"
+        raise ValueError("The three Data disks were recognized, but no supported System disk was found. "
+                         "Choose the complete four-disk Lagoon ZIP or folder in Companion's X68000 setup. "
+                         "The System disk must be the supported Japanese original or nleseul English 0.9b DIM; "
+                         "a different translation/disk format is not interchangeable. Renaming files will not fix it. "
+                         "Found: " + found)
     patches = [path for name, paths in files.items() if name.endswith(".bps") for path in paths]
     if len(patches) > 1:
         raise ValueError("Keep only the English 0.9b System BPS in Inputs, or let setup download it.")

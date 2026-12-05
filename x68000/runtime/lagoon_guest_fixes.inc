@@ -268,6 +268,31 @@ static void lagoon_hook_site(uint8_t *ram, int site, const lagoon_code *original
     if (lagoon_ram_equal(ram, site, from->b, from->n)) lagoon_ram_write(ram, site, to->b, to->n);
 }
 
+/* Every glyph is copied to text VRAM by $A80C before its call at $A836
+ * to $A868. This common routine handles ordinary delays, animated glyphs,
+ * and the expedition's $A896 delay hook. Returning here bypasses ALL three
+ * without changing drawing, script execution, or the separate page/key wait.
+ * Do not patch only $A8EE/$A9AC: whole branches bypass those tests.
+ * This hook is independent of the sword/spare-block hooks. */
+static void lagoon_text_timing(uint8_t *ram) {
+    const uint32_t base = LAGOON_BASE;
+    lagoon_code o, h;
+    /* Undo the partial Instant patches from 0.6.7 states first. */
+    static const struct { int site; unsigned original, hook, disp; bool wide; } instant[] = {
+        {0xa8ee, 0x6700, 0x6000, 0x00b0, true}, {0xa9ac, 0x673c, 0x603c, 0, false}};
+    for (int i = 0; i < 2; ++i) {
+        o.n = h.n = 0;
+        lagoon_w(&o, 0x4a39); lagoon_l(&o, base + 0x16175); lagoon_w(&o, instant[i].original);
+        lagoon_w(&h, 0x4a39); lagoon_l(&h, base + 0x16175); lagoon_w(&h, instant[i].hook);
+        if (instant[i].wide) { lagoon_w(&o, instant[i].disp); lagoon_w(&h, instant[i].disp); }
+        lagoon_hook_site(ram, instant[i].site, &o, &h, false);
+    }
+    o.n = h.n = 0;
+    lagoon_w(&o, 0x4a39); lagoon_l(&o, base + 0x16127);
+    lagoon_w(&h, 0x4e75); lagoon_w(&h, 0x4e71); lagoon_w(&h, 0x4e71);
+    lagoon_hook_site(ram, 0xa868, &o, &h, lagoon_instant_text);
+}
+
 static void lagoon_guest_routines(uint8_t *ram) {
     static const uint8_t dead[] = {0x4a, 0x40, 0x66, 0x00, 0x00, 0xea, 0x0c, 0x29, 0x00, 0x04, 0x00, 0x07,
                                    0x66, 0x00, 0x00, 0xda, 0x0c, 0x28, 0x00, 0x02, 0x00, 0x0e, 0x66, 0x00, 0x00, 0xd0};
@@ -328,21 +353,7 @@ static void lagoon_guest_routines(uint8_t *ram) {
         lagoon_w(&h, 0x4e71); lagoon_w(&h, 0x4e71);
         lagoon_hook_site(ram, reward[i].site, &o, &h, rate != 2);
     }
-    /* Instant text: each message's script sets a per-letter delay in $16175
-     * (4 for dialogue, 8 for slow lines, 0 for menus, which already appear at
-     * once). The letter wait tests it twice; take the game's own no-delay
-     * branch at both, so a page appears at once. Script pauses before those
-     * tests and the page-end key wait are untouched.
-     * $A8EE: tst.b $16175.l; beq.w $A9A6 -> bra.w. $A9AC: beq.b $A9F0 -> bra.b. */
-    static const struct { int site; unsigned original, hook, disp; bool wide; } instant[] = {
-        {0xa8ee, 0x6700, 0x6000, 0x00b0, true}, {0xa9ac, 0x673c, 0x603c, 0, false}};
-    for (int i = 0; i < 2; ++i) {
-        o.n = h.n = 0;
-        lagoon_w(&o, 0x4a39); lagoon_l(&o, base + 0x16175); lagoon_w(&o, instant[i].original);
-        lagoon_w(&h, 0x4a39); lagoon_l(&h, base + 0x16175); lagoon_w(&h, instant[i].hook);
-        if (instant[i].wide) { lagoon_w(&o, instant[i].disp); lagoon_w(&h, instant[i].disp); }
-        lagoon_hook_site(ram, instant[i].site, &o, &h, lagoon_instant_text);
-    }
+
 }
 
 static void lagoon_guest_fixes(void) {
@@ -363,6 +374,7 @@ static void lagoon_guest_fixes(void) {
      * the "jsr $5F76" at the end of the enhanced program's extension. */
     if (lagoon_word(ram, 0x2955c) != 0x4eb9 ||
         (((uint32_t)lagoon_word(ram, 0x2955e) << 16) | lagoon_word(ram, 0x29560)) != LAGOON_BASE + 0x5f76) return;
+    lagoon_text_timing(ram);
     lagoon_original_sword(ram);
     lagoon_fix_text(ram);
     lagoon_giles_leaves(ram);

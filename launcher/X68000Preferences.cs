@@ -25,7 +25,7 @@ internal static class X68000Preferences
         new(new("x68.textspeed", "Gameplay", "Text speed", OptionKind.Choice, OptionValue.From("1"),
             "Hold Jump while a page of dialogue is printing to print it at fast-forward speed; sound pauses meanwhile. " +
             "Instant shows each page at once. Text is never skipped: every page still waits for your press. " +
-            "Games set up before Companion 0.6.5 need Update X68000 game once.",
+            "Restart the game after Apply. Use Update X68000 game to install the latest text-speed fixes.",
             Choices: new[] { new ChoiceItem("1", "Hold Jump to speed up"), new ChoiceItem("2", "Instant"), new ChoiceItem("0", "Normal") }),
             "X68000.Options", "text_speed"),
         new(new("x68.mindamage", "Gameplay", "Minimum damage", OptionKind.Choice, OptionValue.From("0"),

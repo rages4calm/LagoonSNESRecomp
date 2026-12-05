@@ -2,14 +2,14 @@
 
 <p align="center"><img src="docs/branding/lagoon-logo.png" width="680" alt="Lagoon logo redrawn by DarkShadowRage"></p>
 
-[![Windows x64 0.6.7 - SNES and X68000](docs/badges/windows.svg?v=0.6.7)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.7/Lagoon-Companion-0.6.7-win-x64.zip)
+[![Windows x64 0.6.8 - SNES and X68000](docs/badges/windows.svg?v=0.6.8)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.8/Lagoon-Companion-0.6.8-win-x64.zip)
 
-**Windows 0.6.7: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
+**Windows 0.6.8: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
-**New in 0.6.7 (X68000):** the 0.6.6 options (door step, **Minimum damage**, **EXP/gold cheat**) now apply on every boot, fixing boots where ordinary enemies could not be hurt by the sword. Also new: an **Instant text** choice, and Hold-Jump text speed on every text box. X68000 players press **Update X68000 game** once. See the [changelog](CHANGELOG.md).
+**New in 0.6.8 (X68000):** **Instant text** now bypasses the shared glyph-wait routine, covering text paths missed by the previous two-branch patch. Pages still wait for your press. **Hold Jump to speed up** remains available. Existing X68000 players press **Update X68000 game** once after updating Companion. Saves and the SNES engine are unchanged. See the [changelog](CHANGELOG.md).
 
-[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.7) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
+[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.8) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
 
@@ -113,10 +113,10 @@ These are the default **PC keyboard and Xbox-style physical controller labels**.
 
 ## Saves, updating and recording
 
-**Windows 0.6.7 updates:** Companion's **Check for updates** checks the official stable Windows release. A package update keeps your locally built X68000 game and both editions' saves/settings. **Update X68000 game** is separate: runtime changes require a local rebuild, reusing cached inputs and tools when available. Missing inputs may require selecting your game ZIP again. Source checkouts can check/open the release; automatic replacement is for extracted release folders.
+**Windows 0.6.8 updates:** Companion's **Check for updates** checks the official stable Windows release. A package update keeps your locally built X68000 game and both editions' saves/settings. **Update X68000 game** is separate: runtime changes require a local rebuild, reusing cached inputs and tools when available. Missing inputs may require selecting your game ZIP again. Source checkouts can check/open the release; automatic replacement is for extracted release folders.
 
 **Coming from 0.6.0?** That launcher has no updater yet. Close both games and
-Companion, extract the **entire 0.6.7 ZIP over your existing release folder**,
+Companion, extract the **entire 0.6.8 ZIP over your existing release folder**,
 and replace the packaged files. Keep **local/** and **local-x68000/**; the ZIP
 contains neither folder. Open Companion, choose **Update X68000 game → Update
 game** once for the opening fixes, then play. Future package updates use

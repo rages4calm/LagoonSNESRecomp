@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.8 — December 5, 2026
+
+- X68000 Instant text now bypasses the common post-glyph timing routine, including animated and specially delayed text. The previous two branch patches missed those paths.
+- Drawing and script/page-advance logic remain intact. Partial Instant patches in old quick states are restored before applying the shared hook.
+- The text hook no longer depends on the unrelated sword/spare-code hooks. Original/hold text modes restore the exact original routine.
+- Updated the text-speed help and current Companion updater labels. RecompLauncher manifest, save identity and managed-updater rules are unchanged.
+- X68000 runtime 0.6.5/view7, snapshot format/view unchanged. After updating Companion, run **Update X68000 game** once. SNES remains unchanged.
+
+
 Windows Companion releases. Earlier versions are described in their
 [GitHub release notes](https://github.com/rages4calm/LagoonSNESRecomp/releases).
 The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
