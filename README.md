@@ -7,6 +7,8 @@
 **Windows 0.6.6: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
+**New in 0.6.6 (X68000):** doorways no longer stall (including Samson's chamber exit), optional **Minimum damage** for sword hits, an optional **EXP/gold cheat** up to 8x, and boss hints in the Atlas Journal. X68000 players press **Update X68000 game** once. See the [changelog](CHANGELOG.md).
+
 [Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.6) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
@@ -22,7 +24,9 @@ Choose the version you want to play. Each has its own game files, settings, save
 The Windows ZIP includes integration metadata that opens our existing Companion
 and identifies save locations for backup. Choose editions, supply your game and
 change settings in Companion as usual. When started by RecompLauncher, package
-updates are handled there; standalone Companion keeps its own updater.
+updates are handled there; standalone Companion keeps its own updater. X68000
+Gameplay choices (Text speed, Minimum damage, the EXP/gold cheat) live in the
+backed-up `Retro-Recomp.ini`.
 [Integration details](docs/RECOMPLAUNCHER.md).
 
 ## Start playing
