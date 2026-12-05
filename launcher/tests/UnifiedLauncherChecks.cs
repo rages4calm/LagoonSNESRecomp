@@ -121,6 +121,11 @@ internal static class UnifiedLauncherChecks
             throw new Exception("Machine-rate runtime was refused.");
         Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.6", presentation_version = 7 });
         RefuseLaunch("An unmatched 0.6.6 presentation was admitted.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.7", presentation_version = 9 });
+        if (x68.BuildLaunchPlan(x68Profile, x68Values, false).Executable != atlas)
+            throw new Exception("Modal-timing runtime was refused.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.7", presentation_version = 8 });
+        RefuseLaunch("An unmatched 0.6.7 presentation was admitted.");
         Receipt(atlasReceipt, atlasNote);
         Receipt(baseReceipt, receipt with { exp_rate = 1 });
         RefuseLaunch("A different EXP preset admitted.");

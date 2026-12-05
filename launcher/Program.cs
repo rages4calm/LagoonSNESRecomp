@@ -50,6 +50,13 @@ internal static class Program
                 Application.Run(saves);
                 return 0;
             }
+            // The package helper restarts here to finish any required local
+            // game rebuild. Store updates use the same check on X68000 entry.
+            if (!args.Contains("--smoke-test") || args.Contains("--finish-update"))
+            {
+                bool complete = FinishGameUpdate(new X68000Adapter(), icon);
+                if (args.Contains("--finish-update-only")) return complete ? 0 : 1;
+            }
             var choice = args.Contains("--x68000-setup") ? GameChoice.X68000 : GameChoice.Load(args);
             if (args.Contains("--smoke-test"))
                 return CompanionApplication.Run(args.Contains("--game") && choice == GameChoice.X68000 ? new X68000Adapter() : new GameAdapter(), args);
@@ -92,10 +99,38 @@ internal static class Program
         }
         finally { Application.Idle -= ApplyIcon; }
     }
+    private static bool FinishGameUpdate(X68000Adapter adapter, System.Drawing.Icon? icon)
+    {
+        var state = X68000UpdateState.Read(adapter.ProjectRoot);
+        // Finish/recover a package transaction before compiling its recipe.
+        if (PackageUpdateForm.Pending(adapter.ProjectRoot) is not null) return false;
+        // Missing/unverified games still use the explicit original-game setup.
+        // A failed/cancelled update never replaces or deletes the working game.
+        if (!state.Installed) return true;
+        if (!adapter.CheckReady(adapter.Profiles[0], adapter.ReadSettings(adapter.Profiles[0]).Values).Ready) return false;
+        if (!state.NeedsUpdate) return true;
+        using var update = new X68000UpdateForm(adapter) { Icon = icon, AutoStart = true };
+        update.ShowDialog();
+        return !X68000UpdateState.Read(adapter.ProjectRoot).NeedsUpdate &&
+            adapter.CheckReady(adapter.Profiles[0], adapter.ReadSettings(adapter.Profiles[0]).Values).Ready;
+    }
     internal static void AddEditionTools(LauncherForm launcher, IGameAdapter adapter, Action choose, LauncherController controller)
     {
         if (launcher.Controls.OfType<TableLayoutPanel>().FirstOrDefault()?.GetControlFromPosition(0, 0) is not FlowLayoutPanel rail) return;
         rail.AutoScroll = true;
+        var root = PackageUpdate.FindRoot(AppContext.BaseDirectory);
+        var versions = new Label { AutoSize = true, MaximumSize = new Size(170, 0),
+            Margin = new Padding(0, 8, 0, 0), ForeColor = launcher.ForeColor };
+        void RefreshVersions()
+        {
+            var game = X68000UpdateState.Read(adapter is X68000Adapter x ? x.ProjectRoot : root);
+            bool becameCurrent = versions.Text.Contains("UPDATE NEEDED") && !game.NeedsUpdate;
+            versions.Text = $"Companion {PackageUpdate.ReadPackage(root).Version}\n{game.Summary}";
+            versions.ForeColor = game.NeedsUpdate ? Color.FromArgb(255, 202, 112) : launcher.ForeColor;
+            if (becameCurrent && adapter is X68000Adapter)
+                rail.Controls.OfType<Button>().FirstOrDefault(button => button.Text == "Play")?.PerformClick();
+        }
+        RefreshVersions(); rail.Controls.Add(versions); rail.Controls.SetChildIndex(versions, Math.Min(2, rail.Controls.Count - 1));
         void Add(string text, Action click)
         {
             var button = new Button { Text = text, Width = 170, Height = 38, FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
@@ -105,20 +140,21 @@ internal static class Program
         }
         Add("Choose edition", choose);
         if (PackageUpdate.ExternallyManaged)
-            rail.Controls.Add(new Label { Text = "Updates handled by RecompLauncher", Width = 170, Height = 48,
+            rail.Controls.Add(new Label { Text = "Companion updates:\nRecompLauncher", Width = 170, Height = 48,
                 ForeColor = launcher.ForeColor, Margin = new Padding(0, 8, 0, 0) });
         else
-        Add("Check for updates", () => {
+        Add("Updates", () => {
             if (controller.HasChanges) { MessageBox.Show(launcher, "Apply or revert your pending settings before updating.", "Lagoon updates"); return; }
             using var update = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = launcher.Icon };
             update.ShowDialog(launcher);
             if (update.Scheduled) launcher.Close();
+            else RefreshVersions();
         });
         if (adapter is X68000Adapter x68)
         {
             Add("X68000 setup", () => { using var setup = new X68000SetupForm(x68) { Icon = launcher.Icon }; setup.ShowDialog(launcher); });
             Add("Copy X68000 saves", () => { using var saves = new X68000SaveForm(x68) { Icon = launcher.Icon }; saves.ShowDialog(launcher); });
-            Add("Update X68000 game", () => { using var update = new X68000UpdateForm(x68) { Icon = launcher.Icon }; update.ShowDialog(launcher); });
+            Add("Update X68000 game", () => { using var update = new X68000UpdateForm(x68) { Icon = launcher.Icon, AutoStart = true }; update.ShowDialog(launcher); RefreshVersions(); });
         }
     }
 

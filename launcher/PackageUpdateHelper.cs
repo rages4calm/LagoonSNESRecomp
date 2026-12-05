@@ -165,7 +165,7 @@ try {
     foreach($directory in @($directories.Keys | Sort-Object Length -Descending)) { if([IO.Directory]::Exists($directory) -and [IO.Directory]::GetFileSystemEntries($directory).Length -eq 0) { [IO.Directory]::Delete($directory,$false) } }
     $archive=[IO.Path]::Combine($stage,'download.zip');NoLinks $archive;if([IO.File]::Exists($archive)) { [IO.File]::Delete($archive) }
     } catch { Write-Warning ('Update installed; temporary-download cleanup could not finish: '+$_.Exception.Message) }
-    if(!$Headless) { $start=New-Object Diagnostics.ProcessStartInfo; $start.FileName=[IO.Path]::Combine($root,'lagoon.Companion.exe');$start.WorkingDirectory=$root;$start.UseShellExecute=$false;[Diagnostics.Process]::Start($start) | Out-Null }
+    if(!$Headless) { $start=New-Object Diagnostics.ProcessStartInfo; $start.FileName=[IO.Path]::Combine($root,'lagoon.Companion.exe');$start.Arguments='--finish-update';$start.WorkingDirectory=$root;$start.UseShellExecute=$false;[Diagnostics.Process]::Start($start) | Out-Null }
     Write-Output 'Lagoon update complete. Saves and settings were preserved.'
 } catch {
     $message=$_.Exception.Message

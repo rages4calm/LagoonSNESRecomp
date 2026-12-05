@@ -66,10 +66,10 @@ internal sealed class GameChoiceForm : Form
 
         Control updates;
         if (PackageUpdate.ExternallyManaged)
-            updates = new Label { Text = "Updates handled by RecompLauncher", AutoSize = true, Location = new Point(350, 334), BackColor = Color.Transparent, ForeColor = Color.FromArgb(0xA3, 0xA8, 0xBB) };
+            updates = new Label { Text = "Package updates:\nRecompLauncher", AutoSize = false, Size = new Size(220, 40), Location = new Point(350, 328), BackColor = Color.Transparent, ForeColor = Color.FromArgb(0xA3, 0xA8, 0xBB) };
         else
         {
-            var button = new Button { Text = "Check for updates", AutoSize = true, Location = new Point(350, 328), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor };
+            var button = new Button { Text = "Updates", AutoSize = true, Location = new Point(350, 328), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor };
             button.Click += (_, _) => { using var form = new PackageUpdateForm(PackageUpdate.FindRoot(AppContext.BaseDirectory)) { Icon = Icon }; form.ShowDialog(this); if (form.Scheduled) Close(); };
             updates = button;
         }

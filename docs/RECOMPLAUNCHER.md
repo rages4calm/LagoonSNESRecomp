@@ -22,9 +22,12 @@ starts it (`RECOMPLAUNCHER=1`) or when the installation contains RecompLauncher'
 RecompLauncher install is managed too. Managed installations hide the
 package-update buttons, and package checks, downloads and apply/resume are
 refused. Update that installation through RecompLauncher. A normally extracted
-release has no `recompdata` folder and keeps its GitHub updater. **Update X68000
-game** remains available: it builds the installed runtime against the player's
-private game inputs rather than updating packages.
+release has no `recompdata` folder and keeps its GitHub updater. Starting Companion
+after a managed update automatically finishes any required X68000 game rebuild
+using the player's private cached inputs. This is a local build, not a package
+download or replacement. An unchanged game needs no rebuild. **Update X68000
+game** remains available to retry or finish a deferred build; both versions and
+an **UPDATE NEEDED** warning remain visible until it succeeds. Saves stay in place.
 
 ## Save locations
 

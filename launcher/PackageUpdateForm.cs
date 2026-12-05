@@ -6,7 +6,7 @@ internal sealed class PackageUpdateForm : Form
     internal bool VisualCheck { get; set; }
     protected override bool ShowWithoutActivation => VisualCheck || base.ShowWithoutActivation;
     private readonly UpdatePackage package;
-    private readonly Label status = new() { AutoSize = false, Dock = DockStyle.Top, Height = 76 };
+    private readonly Label status = new() { AutoSize = false, Dock = DockStyle.Top, Height = 154 };
     private readonly TextBox notes = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
     private readonly Button install = new() { Text = "Download and update", AutoSize = true, Enabled = false };
     private readonly Button check = new() { Text = "Check again", AutoSize = true };
@@ -20,7 +20,7 @@ internal sealed class PackageUpdateForm : Form
     internal PackageUpdateForm(string root)
     {
         package = PackageUpdate.ReadPackage(root);
-        Text = "Lagoon updates"; ClientSize = new Size(640, 440); MinimumSize = new Size(560, 400);
+        Text = "Lagoon updates"; ClientSize = new Size(730, 490); MinimumSize = new Size(660, 450);
         StartPosition = FormStartPosition.CenterParent; Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(16, 18, 26); ForeColor = Color.WhiteSmoke; Padding = new Padding(20);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 45, FlowDirection = FlowDirection.LeftToRight };
@@ -33,12 +33,24 @@ internal sealed class PackageUpdateForm : Form
         install.Click += async (_, _) => await Install();
         close.Click += (_, _) => { if (busy) cancellation.Cancel(); else Close(); };
         FormClosing += (_, e) => { if (busy) { cancellation.Cancel(); e.Cancel = true; } };
-        Shown += async (_, _) => { if (!VisualCheck) await Check(); else status.Text = $"Installed: {package.Version}   Check for an official stable release when ready."; };
+        Shown += async (_, _) => { if (!VisualCheck) await Check(); else { status.Text = LocalStatus(); RefreshAction(); } };
+    }
+
+    private X68000UpdateState GameState => X68000UpdateState.Read(package.Root);
+    private bool PackageManaged => PackageUpdate.ManagedInstall(package.Root);
+    private string LocalStatus() => $"Companion: {package.Version}" +
+        (PackageManaged ? " · package updates handled by RecompLauncher" : latest != null ? $" · latest {latest.Version}" : "") +
+        $"\n{GameState.Summary}" + (GameState.NeedsUpdate ? $"\nIncluded game update: {GameState.IncludedVersion}. Finish the game update to apply its fixes." : "");
+    private void RefreshAction()
+    {
+        bool packageUpdate = !PackageManaged && package.CanApply && (pendingPlan != null || latest?.Version > package.Version);
+        install.Enabled = !busy && !cancellation.IsCancellationRequested && (packageUpdate || GameState.NeedsUpdate);
+        install.Text = packageUpdate ? (pendingPlan != null ? "Resume update" : "Update Companion + installed games") : "Finish X68000 game update";
     }
 
     private void Busy(bool value)
     {
-        busy = value; check.Enabled = !value; install.Enabled = !value && package.CanApply && (pendingPlan != null || latest?.Version > package.Version);
+        busy = value; check.Enabled = !value; RefreshAction();
         close.Text = value ? "Cancel" : "Close";
     }
 
@@ -48,16 +60,17 @@ internal sealed class PackageUpdateForm : Form
         Busy(true); status.Text = "Checking the official stable GitHub release…";
         try
         {
+            if (PackageManaged) { status.Text = LocalStatus(); return; }
             pendingPlan = Pending(package.Root);
             using var client = PackageUpdate.CreateClient(); latest = await PackageUpdate.CheckAsync(client, cancellation.Token);
             notes.Text = latest.Notes.Replace("\n", Environment.NewLine);
-            status.Text = $"Installed: {package.Version}{(package.CanApply ? "" : " (development folder)")}   Latest: {latest.Version}\n" +
+            status.Text = LocalStatus() + "\n" +
                 (!package.CanApply ? "Automatic updates apply only to an extracted release folder outside Git. Your source checkout will not be changed." :
                 pendingPlan != null ? "An interrupted update is ready to resume. Saves, settings and both games' user files stay in place." :
-                latest.Version > package.Version ? "A stable update is available. Both games must be closed. Companion will restart after updating." : "You have the latest stable package. Play remains available.");
-            install.Text = pendingPlan != null ? "Resume update" : "Download and update";
+                latest.Version > package.Version ? "One update: Companion restarts and finishes any required X68000 game build. Saves are kept." :
+                GameState.NeedsUpdate ? "Companion is current, but your X68000 game still needs updating." : "Companion and installed games are up to date.");
         }
-        catch (Exception error) { status.Text = "Could not check for updates. You can keep playing your installed games.\n" + error.Message; }
+        catch (Exception error) { status.Text = LocalStatus() + "\nCould not check GitHub. Installed game updates can still be completed.\n" + error.Message; }
         finally { Busy(false); }
     }
 
@@ -67,6 +80,15 @@ internal sealed class PackageUpdateForm : Form
         Busy(true);
         try
         {
+            bool packageUpdate = !PackageManaged && package.CanApply && (pendingPlan != null || latest?.Version > package.Version);
+            if (!packageUpdate)
+            {
+                if (!GameState.NeedsUpdate) return;
+                using var game = new X68000UpdateForm(new X68000Adapter(package.Root, null)) { Icon = Icon, AutoStart = true };
+                game.ShowDialog(this);
+                status.Text = LocalStatus();
+                return;
+            }
             var plan = pendingPlan ?? await PackageUpdate.PrepareAsync(package, latest!, new Progress<string>(s => status.Text = s), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             PackageUpdate.CheckGamesClosed(package.Root);

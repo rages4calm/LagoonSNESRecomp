@@ -2,14 +2,14 @@
 
 <p align="center"><img src="docs/branding/lagoon-logo.png" width="680" alt="Lagoon logo redrawn by DarkShadowRage"></p>
 
-[![Windows x64 0.6.9 - SNES and X68000](docs/badges/windows.svg?v=0.6.9)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.9/Lagoon-Companion-0.6.9-win-x64.zip)
+[![Windows x64 0.6.10 - SNES and X68000](docs/badges/windows.svg?v=0.6.10)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.10/Lagoon-Companion-0.6.10-win-x64.zip)
 
-**Windows 0.6.9: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
+**Windows 0.6.10: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
-**New in 0.6.9 (X68000):** sound no longer drifts seconds behind the game on **60 Hz screens** (sword hits, shield bumps, jumps and shop sounds). The game now runs at its real 55.46 Hz instead of about 8% fast. Existing X68000 players press **Update X68000 game** once after updating Companion. Saves and the SNES engine are unchanged. See the [changelog](CHANGELOG.md).
+**New in 0.6.10:** one update flow for Companion and the installed X68000 game. Companion automatically finishes any needed local game build after updating, and clearly shows both versions. Shops and portrait dialogue also lose an unnecessary pause of about **0.72 seconds** after loading. Includes the previous 60 Hz sound-drift fix. Saves and the SNES engine are unchanged. See the [changelog](CHANGELOG.md).
 
-[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.9) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
+[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.10) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
 
@@ -24,7 +24,9 @@ Choose the version you want to play. Each has its own game files, settings, save
 The Windows ZIP includes integration metadata that opens our existing Companion
 and identifies save locations for backup. Choose editions, supply your game and
 change settings in Companion as usual. When started by RecompLauncher, package
-updates are handled there; standalone Companion keeps its own updater. X68000
+updates are handled there; standalone Companion keeps its own updater. On opening
+either installation, Companion finishes any required installed X68000 game update
+locally. X68000
 Gameplay choices (Text speed, Minimum damage, the EXP/gold cheat) live in the
 backed-up `Retro-Recomp.ini`.
 [Integration details](docs/RECOMPLAUNCHER.md).
@@ -81,7 +83,7 @@ This is the original Sharp X68000 game with its own story events and thrust-and-
 - **Faster movement and recovery:** three pixels per walking step (shortened at doorways so exits never stall), eight extra jump-peak updates and sixteen extra protection updates after ordinary hits.
 - **Gentler opening:** 18 HP and 8 base defense; level 2 maximum HP is 21.
 - **2x enemy/boss EXP and gold**, plus 50% stronger damaging magic after defense and resistance. Optional **Minimum damage** (every sword hit does at least 1) and **Cheat: EXP and gold** (up to 8x), both off by default.
-- **Quicker dialogue, Items/Equipment and ordinary door waits**; **hold Jump** while a page prints to print it at fast-forward speed, and four unclear lines of the English patch read correctly, including the mayor's letter and 350 gold. Save/Load keeps the original game menu, with disk handling automatic.
+- **Quicker dialogue, shops, Items/Equipment and ordinary door waits**; choose Normal, Hold Jump or Instant text in Companion. Shops and portrait dialogue no longer sit through a fixed pause after loading. Four unclear lines of the English patch read correctly, including the mayor's letter and 350 gold. Save/Load keeps the original game menu, with disk handling automatic.
 - **Potion-free Giles rescue.** He returns to town through the original event; this version has no Giles escort or SNES-style Thor tablet hunt.
 - **49-map scenery Atlas:** pan, zoom, visited-room browsing, doorway markers, recorded crossings, item help, regional journal with boss hints, controls and eight offline awards.
 - **In-game audio/zoom settings and Quit**, with controller navigation. Dialogue quick states preserve the surrounding scenery. Global palette effects cover the expanded view without leaving black margins.
@@ -113,14 +115,13 @@ These are the default **PC keyboard and Xbox-style physical controller labels**.
 
 ## Saves, updating and recording
 
-**Windows 0.6.9 updates:** Companion's **Check for updates** checks the official stable Windows release. A package update keeps your locally built X68000 game and both editions' saves/settings. **Update X68000 game** is separate: runtime changes require a local rebuild, reusing cached inputs and tools when available. Missing inputs may require selecting your game ZIP again. Source checkouts can check/open the release; automatic replacement is for extracted release folders.
+**Windows updates:** open **Updates → Update Companion + installed games**. Companion checks the official stable Windows release, installs the package, then restarts and automatically finishes any required X68000 game build using cached inputs and tools. The sidebar and update window show **Companion** and **X68000 game** versions separately; an older game is marked **UPDATE NEEDED**. If you cancel or a build fails, the previous verified game remains available with that warning. Retry through **Updates → Finish X68000 game update** or **Update X68000 game**. Missing inputs may require selecting your game ZIP again. SNES-only installations do not build X68000. Both editions' saves/settings are kept. Automatic package replacement is for extracted release folders; source checkouts can update their local game without replacing Git files.
 
 **Coming from 0.6.0?** That launcher has no updater yet. Close both games and
-Companion, extract the **entire 0.6.9 ZIP over your existing release folder**,
+Companion, extract the **entire 0.6.10 ZIP over your existing release folder**,
 and replace the packaged files. Keep **local/** and **local-x68000/**; the ZIP
-contains neither folder. Open Companion, choose **Update X68000 game → Update
-game** once for the opening fixes, then play. Future package updates use
-**Check for updates → Download and update**. If you modified the packaged source
+contains neither folder. Open Companion and let any required game update finish,
+then play. Future package updates use **Updates**. If you modified the packaged source
 or application files yourself, use a fresh folder and the [save-transfer guide](docs/PLAYING.md#manual-updates).
 
 X68000's title and prologue play at normal speed until you explicitly skip with **Start / Enter**. Their original square-pixel artwork fits proportionally in the window. Windowed and Borderless fit use the available height; Borderless pixel perfect keeps integer scaling. Gameplay widescreen and world zoom are separate.

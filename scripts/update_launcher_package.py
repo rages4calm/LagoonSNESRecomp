@@ -164,11 +164,14 @@ Giles no longer needs a Potion; there is no escort/tablet hunt from the SNES gam
 
 See docs/PLAYING.md for the full controls, features and controller navigation.
 Keep local/ (SNES) and local-x68000/ (X68000) for your saves/settings.
-Use Check for updates in Companion for future Windows package updates.
-Close both games first. The updater preserves your generated X68000 game,
-ROM selections, settings and saves. It does not rebuild the game for a
-launcher-only update. Update X68000 game is a separate action when its
-runtime changes; it reuses verified local build inputs where available.
+Use Updates in Companion for future Windows package and installed-game updates.
+Close both games first. After updating and restarting, Companion automatically
+finishes any required X68000 game build using cached private inputs and tools.
+Both versions are shown separately; UPDATE NEEDED remains until the game matches.
+No rebuild is needed for an unchanged runtime or an SNES-only installation.
+ROM selections, settings and saves are preserved. If cancelled or unsuccessful,
+the previous verified game stays available; use Updates to finish the game update.
+RecompLauncher-managed installs keep package updates in RecompLauncher.
 If an older installation no longer has those inputs, select your game ZIP
 once to restore them. Source checkouts use the documented developer workflow.
 

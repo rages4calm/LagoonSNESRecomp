@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../X68000UpdateState.cs" Link="X68000UpdateState.cs" />
     <Compile Include="../PackageUpdate.cs" Link="PackageUpdate.cs" />
     <Compile Include="../PackageUpdateHelper.cs" Link="PackageUpdateHelper.cs" />
     <Compile Include="../PortablePackageChecks.cs" Link="PortablePackageChecks.cs" />

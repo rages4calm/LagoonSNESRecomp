@@ -248,7 +248,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
             ("   char core_path[PATH_CAP]", "   const char *atlas_preview = NULL, *lagoon_wide_path = NULL;\n"
              "   bool atlas_tour=false, lagoon_controls_check=false, lagoon_boot_check=false, lagoon_door_check=false, lagoon_crossing_check=false, lagoon_motion_check=false;\n"
              "   bool lagoon_extended_check=false, lagoon_scene_check=false;\n"
-             "   bool lagoon_guest_keys=false, lagoon_headless_fixes=false, lagoon_text_check=false, lagoon_text_was=false, lagoon_actor_dump=false;\n   unsigned lagoon_door_frames=0, lagoon_text_frames=0, lagoon_text_pages=0, lagoon_hold_fast=0, lagoon_hold_hidden=0;\n   FILE *lagoon_trace=NULL;\n   char core_path[PATH_CAP]"),
+             "   bool lagoon_guest_keys=false, lagoon_headless_fixes=false, lagoon_text_check=false, lagoon_text_was=false, lagoon_actor_dump=false, lagoon_modal_check=false;\n   unsigned lagoon_door_frames=0, lagoon_text_frames=0, lagoon_text_pages=0, lagoon_hold_fast=0, lagoon_hold_hidden=0;\n   FILE *lagoon_trace=NULL;\n   char core_path[PATH_CAP]"),
             ('      else if(!strcmp(argv[i],"--auto-disk"))',
              '      else if(!strcmp(argv[i],"--lagoon-controls-check")) lagoon_controls_check=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-guest-keys")) lagoon_guest_keys=true;\n'
@@ -261,6 +261,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '      else if(!strcmp(argv[i],"--lagoon-original-view")) lagoon_original_view=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-guest-fixes")) lagoon_headless_fixes=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-text-check")) lagoon_text_check=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-modal-check")) lagoon_modal_check=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-actor-dump")) lagoon_actor_dump=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-no-guest-fixes")) lagoon_guest_fixes_off=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-min-damage")) lagoon_min_damage=true;\n'
@@ -291,6 +292,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "         if(lagoon_door_check && lagoon_door_waiting()) lagoon_door_frames++;\n"
              "         if(lagoon_text_check && lagoon_test_jump_to) { uint16_t m=lagoon_text_speed_input(0); lagoon_hold_fast+=lagoon_text_fast(); lagoon_hold_hidden+=input_frame>=lagoon_test_jump_from && input_frame<lagoon_test_jump_to && !(m&(1u<<X_B)); }\n"
              "         if(lagoon_text_check) { bool p=lagoon_text_printing(); lagoon_text_frames+=p; lagoon_text_pages+=p&&!lagoon_text_was; lagoon_text_was=p; }\n"
+             "         if(lagoon_modal_check) lagoon_observe_modal_wait();\n"
              "         if(lagoon_motion_check) lagoon_track_wide_motion();\n"
              "         if(lagoon_scene_check) lagoon_track_wide_scene();"),
             ("cleanup:", "cleanup:\n   if(lagoon_trace) fclose(lagoon_trace);"),

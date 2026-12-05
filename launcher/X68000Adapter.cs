@@ -13,7 +13,7 @@ public sealed class X68000Adapter : JsonGameAdapterBase
     // on every text box and Instant text, 0.6.5/7 Instant at the shared glyph
     // timing routine, 0.6.6/8 the host following the game's real 55.46 Hz rate.
     private static readonly (string Revision, int Presentation)[] QualifiedRuntimes =
-        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6), ("0.6.5", 7), ("0.6.6", 8) };
+        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6), ("0.6.5", 7), ("0.6.6", 8), ("0.6.7", 9) };
     private static readonly ProfileDescriptor EnhancedGame =
         new("enhanced-expedition", "X68000 Enhanced", "x68000-enhanced-expedition");
     private static readonly string PlayerName = OperatingSystem.IsWindows() ? "Lagoon - English.exe" : "Lagoon - English";
@@ -144,6 +144,9 @@ public sealed class X68000Adapter : JsonGameAdapterBase
             if (atlas is null)
                 return new(false, "The verified X68000 Enhanced player is missing or out of date. Finish building the Atlas player.");
             verified = receipt;
+            var update = X68000UpdateState.Read(project);
+            if (update.NeedsUpdate)
+                return new(true, update.Summary + ". Use Update X68000 game to install the latest fixes. Your saves are preserved.");
             return new(true, "Press Start or Enter to skip the opening. Use Y on your controller for Save / Load.");
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)

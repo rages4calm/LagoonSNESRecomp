@@ -293,6 +293,44 @@ static void lagoon_text_timing(uint8_t *ram) {
     lagoon_hook_site(ram, 0xa868, &o, &h, lagoon_instant_text);
 }
 
+/* Successful modal-resource delivery still used the stock 41-VSync hold.
+ * Shops start their music before this path returns to construct the window;
+ * ordinary portraits use it too. Keep one VSync, all readiness checks, and
+ * the separate retry wait at $60CA. Never shorten the story-script timers. */
+static void lagoon_modal_timing(uint8_t *ram) {
+    lagoon_code o, h;
+    o.n = 0;
+    lagoon_w(&o, 0x4a39); lagoon_l(&o, LAGOON_BASE + 0x71d1);
+    lagoon_w(&o, 0x671e);
+    lagoon_w(&o, 0x4a39); lagoon_l(&o, LAGOON_BASE + 0x71d2);
+    lagoon_w(&o, 0x6704); lagoon_w(&o, 0x6100); lagoon_w(&o, 0xfea2);
+    lagoon_w(&o, 0x6100); lagoon_w(&o, 0x345c);
+    lagoon_w(&o, 0x6100); lagoon_w(&o, 0x0968);
+    lagoon_w(&o, 0x6100); lagoon_w(&o, 0x3468);
+    lagoon_w(&o, 0x4cdf); lagoon_w(&o, 0x7fff); lagoon_w(&o, 0x4e75);
+    h = o; h.b[0x1e] = 0xfe; h.b[0x1f] = 0x80;
+    lagoon_hook_site(ram, 0x60d8, &o, &h, true);
+}
+
+#ifdef LAGOON_ATLAS_PREVIEW
+static uint32_t lagoon_stack_long(const uint8_t *ram, uint32_t address);
+static unsigned lagoon_modal_wait_frames;
+static void lagoon_observe_modal_wait(void) {
+    uint32_t regs[18]; core.get_cpu(regs);
+    const uint8_t *ram = core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    size_t size = core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    uint32_t sp = regs[17];
+    bool waiting = ram && !(sp & 1u) && sp < size && size - sp >= 12 &&
+        regs[0] >= LAGOON_BASE + 0x5f76 && regs[0] <= LAGOON_BASE + 0x5f8a &&
+        (lagoon_stack_long(ram, sp) == LAGOON_BASE + 0x60f8 ||
+         (lagoon_stack_long(ram, sp) == LAGOON_BASE + 0x9566 &&
+          lagoon_stack_long(ram, sp + 8) == LAGOON_BASE + 0x60f8));
+    static unsigned run;
+    if (waiting) { ++run; ++lagoon_modal_wait_frames; }
+    else if (run) { fprintf(stderr, "[modal-wait] frames=%u end=%llu\n", run, (unsigned long long)input_frame); run = 0; }
+}
+#endif
+
 static void lagoon_guest_routines(uint8_t *ram) {
     static const uint8_t dead[] = {0x4a, 0x40, 0x66, 0x00, 0x00, 0xea, 0x0c, 0x29, 0x00, 0x04, 0x00, 0x07,
                                    0x66, 0x00, 0x00, 0xda, 0x0c, 0x28, 0x00, 0x02, 0x00, 0x0e, 0x66, 0x00, 0x00, 0xd0};
@@ -375,6 +413,7 @@ static void lagoon_guest_fixes(void) {
     if (lagoon_word(ram, 0x2955c) != 0x4eb9 ||
         (((uint32_t)lagoon_word(ram, 0x2955e) << 16) | lagoon_word(ram, 0x29560)) != LAGOON_BASE + 0x5f76) return;
     lagoon_text_timing(ram);
+    lagoon_modal_timing(ram);
     lagoon_original_sword(ram);
     lagoon_fix_text(ram);
     lagoon_giles_leaves(ram);

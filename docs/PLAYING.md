@@ -527,33 +527,37 @@ files and can undo updated scripts. Quick states cannot cross source identities.
 
 ## Upgrading and your progress
 
-### Integrated Windows updates — 0.6.1
+### Integrated Windows updates
 
 For your first update from **0.6.0**:
 
 1. Close both games and Companion.
-2. Extract the **whole 0.6.1 ZIP over your current release folder**, accepting
+2. Extract the **whole current ZIP over your current release folder**, accepting
    replacement of packaged files. Keep **local/** and **local-x68000/**; neither
    is included in the ZIP.
-3. Open Companion. Choose **Update X68000 game**, then **Update game**, to apply
-   the opening fixes. Re-select your disk ZIP if asked, let it finish, then play.
+3. Open Companion and let any required X68000 game update finish. Re-select your
+   disk ZIP if asked, then play.
 
 Version 0.6.0 has no integrated updater. After this first upgrade, choose
-**Check for updates**, then **Download and update** when a newer stable package
-is available. Companion restarts after application. Package updates replace
+**Updates**, then **Update Companion + installed games** when a newer stable package
+is available. Companion restarts and automatically finishes any required local
+X68000 game build. Package updates replace
 the released application files while preserving **local/** and
 **local-x68000/**, including the locally compiled X68000 executable. Close both
 games before applying an update; the updater does not forcibly terminate them.
 An unavailable update server does not require repeating game setup.
 
-**Update X68000 game** is a separate operation. A launcher-only update does not
-require compiling the game again. Changes to the X68000 runtime do require a
-local rebuild; cached game inputs and tools are reused when available. If those
-inputs have been cleared, select your original game ZIP again. Your existing
-game remains available while deciding whether to rebuild. Quick states still
+Companion and X68000 game versions appear separately in the sidebar and update
+window. An older game is marked **UPDATE NEEDED**, even if Companion itself is
+current. On startup, Companion completes a required game build using cached
+inputs and tools; this also works after a RecompLauncher-managed package update.
+An unchanged runtime or SNES-only installation needs no build. If inputs have
+been cleared, select your original game ZIP again. A cancelled or unsuccessful
+build keeps the previous verified game available and the warning visible. Retry
+using **Updates → Finish X68000 game update** or **Update X68000 game**. Quick states still
 need to match the runtime source/format; keep ordinary in-game saves for upgrades.
-The update window reports **Already up to date** without rebuilding when the
-installed runtime matches. An interrupted package update offers **Resume update**;
+The update window reports both installed components as up to date only when both
+match. An interrupted package update offers **Resume update**;
 **Official releases** opens the download page.
 
 Automatic package replacement is supported in extracted release folders. A

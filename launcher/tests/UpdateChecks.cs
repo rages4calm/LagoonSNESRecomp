@@ -43,6 +43,7 @@ internal static class UpdateChecks
     }
     internal static async Task Run(string root)
     {
+        Assert(PackageUpdateHelper.Script.Contains("$start.Arguments='--finish-update'"), "Package restart lost game-update continuation.");
         var originalManager = Environment.GetEnvironmentVariable("RECOMPLAUNCHER");
         try
         {

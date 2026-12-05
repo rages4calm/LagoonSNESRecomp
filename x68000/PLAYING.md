@@ -85,17 +85,21 @@ Opening artwork retains square pixels and natural sidebars, including in Stretch
 mode. Gameplay widescreen and world zoom do not squeeze or zoom the opening.
 New windows use up to 1280×720; existing window preferences are kept.
 
-**Check for updates** updates the released Companion package without discarding
-your local X68000 game, saves or settings. **Update X68000 game** handles runtime
-changes separately: it rebuilds locally using cached inputs/tools, asking for
-the game ZIP again if needed. A package update alone does not require rebuilding.
+**Updates → Update Companion + installed games** updates Companion, restarts it,
+and finishes any required X68000 game build using cached inputs/tools. The
+sidebar shows both versions and **UPDATE NEEDED** if the game is still older.
+An unchanged runtime needs no rebuild. If a build fails or you cancel, your
+previous verified game stays available; retry through **Updates → Finish X68000
+game update** or **Update X68000 game**. Select your game ZIP again if requested.
+RecompLauncher keeps control of managed package updates; Companion still finishes
+the required local game build on startup. Saves and settings stay in place.
 Close the game before applying updates. Ordinary saves remain the preferred way
 to carry progress between incompatible runtime/quick-state versions.
 
 **Upgrading from 0.6.0:** close both games and Companion, extract the entire
-0.6.1 ZIP over the existing release folder and replace packaged files. Keep
+current ZIP over the existing release folder and replace packaged files. Keep
 **local/** and **local-x68000/**; the ZIP contains neither. Reopen Companion,
-choose **Update X68000 game → Update game** once, and select your disk ZIP again
-if asked. Future package updates use **Check for updates → Download and update**.
+let the automatic game update finish, selecting your disk ZIP again if asked.
+Future package updates use **Updates**.
 For locally modified application files, use a fresh folder and the
 [manual save-transfer instructions](../docs/PLAYING.md#manual-updates).

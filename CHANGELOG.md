@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.10 — December 5, 2026
+
+- **One update flow:** Companion restarts after a package update and automatically
+  completes a required X68000 game rebuild. Opening a freshly extracted update or
+  a RecompLauncher installation performs the same local check. Cached private
+  inputs and tools are reused; no rebuild when the installed recipe already matches.
+- **Clear versions:** the sidebar and Updates window show Companion and X68000
+  game versions separately, with **UPDATE NEEDED** on an older game. If a build
+  fails or you defer it, the previous verified game stays available and the warning
+  remains. Updates offers a direct way to finish the game update.
+- **Faster shop and portrait UI:** remove 40 unnecessary settling frames after
+  successful resource loading, about 0.72 seconds at the game's 55.46 Hz. Keep one
+  settling frame, loading/retry checks, window animation and story-script timing.
+- RecompLauncher still owns managed package updates. Companion only completes
+  the local game build; manifest and save paths are unchanged.
+- X68000 runtime 0.6.7; quick-state format and source identity unchanged. Includes
+  the 0.6.9 sound-drift fix. SNES engine and Linux/macOS downloads remain 0.5.3.
+- Verified focused shop/portrait replays, matching UI and quest/inventory state,
+  shop cancellation, automatic update success/failure and managed-launch behavior.
+  These checks are not a new full campaign or a guarantee of zero device latency.
+
 ## 0.6.9 — December 5, 2026
 
 - **X68000 sound no longer drifts behind the game on 60 Hz screens.** The player

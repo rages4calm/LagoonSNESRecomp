@@ -2,6 +2,12 @@ using System.Diagnostics;
 using Companion.Launcher.Core;
 using System.Text;
 
+if (args.Length == 2 && args[0] == "--game-updates")
+{
+    GameUpdateStateChecks.Run(Path.GetFullPath(args[1]));
+    return;
+}
+
 if (args.Length == 4 && args[0] == "--package-upgrade")
 {
     PackageUpgradeChecks.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
