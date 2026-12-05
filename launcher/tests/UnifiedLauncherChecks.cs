@@ -14,8 +14,9 @@ internal static class UnifiedLauncherChecks
             x68Profile.Title != "X68000 Enhanced" || snes.Definition.Id == x68.Definition.Id ||
             snes.Profiles[0].EditionId == x68Profile.EditionId)
             throw new Exception("The one X68000 edition must retain existing Expedition data and remain separate from SNES.");
-        if (X68000Adapter.LegacySaveSources.Count != 4 || x68.Definition.Options.Any(option => option.Section != "Display"))
-            throw new Exception("Earlier releases are save import sources. The launcher exposes display settings only.");
+        if (X68000Adapter.LegacySaveSources.Count != 4 || x68.Definition.Options.Any(option => option.Section is not ("Display" or "Gameplay")) ||
+            x68.Definition.Options.Count(option => option.Section == "Gameplay") != 1)
+            throw new Exception("Earlier releases are save import sources. The launcher exposes display settings and text speed only.");
         Directory.CreateDirectory(x68.ProfileDirectory(x68Profile));
         var storedSettings = Path.Combine(x68.ProfileDirectory(x68Profile), "settings.json");
         var originalStore = new JsonSettingsStore(storedSettings);
@@ -100,6 +101,11 @@ internal static class UnifiedLauncherChecks
             throw new Exception("The new runtime revision did not select Atlas.");
         Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.1", presentation_version = 2 });
         RefuseLaunch("An unmatched runtime/presentation pair was admitted.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.2", presentation_version = 4 });
+        if (x68.BuildLaunchPlan(x68Profile, x68Values, false).Executable != atlas)
+            throw new Exception("The original-view runtime revision did not select Atlas.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.2", presentation_version = 3 });
+        RefuseLaunch("An unmatched 0.6.2 presentation was admitted.");
         Receipt(atlasReceipt, atlasNote);
         Receipt(baseReceipt, receipt with { exp_rate = 1 });
         RefuseLaunch("A different EXP preset admitted.");
@@ -134,6 +140,32 @@ internal static class UnifiedLauncherChecks
             throw new Exception("Applying X68000 settings corrupted or failed to normalize the mixed INI.");
         try { x68.ApplySettings(x68Profile, applied.Values, prefs.Revision); throw new Exception("Stale X68000 settings were accepted."); }
         catch (SettingsConflictException) { }
+        if (applied.Values["x68.widescreen"].GetString() != "1")
+            throw new Exception("A missing X68000 widescreen preference did not default to widescreen.");
+        applied.Values["x68.widescreen"] = OptionValue.From("0");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        var original = x68.ReadSettings(x68Profile);
+        if (original.Values["x68.widescreen"].GetString() != "0" ||
+            File.ReadAllText(prefsPath) != expectedIni.Replace("[X68000.Options]\r\n", "[X68000.Options]\r\nview_widescreen = 0\r\n"))
+            throw new Exception("The original 4:3 view was not stored in the game's own options section.");
+        original.Values["x68.widescreen"] = OptionValue.From("1");
+        x68.ApplySettings(x68Profile, original.Values, original.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        if (applied.Values["x68.widescreen"].GetString() != "1" || !File.ReadAllText(prefsPath).Contains("view_widescreen = 1"))
+            throw new Exception("Widescreen could not be restored after choosing the original view.");
+        if (applied.Values["x68.textspeed"].GetString() != "1")
+            throw new Exception("A missing X68000 text speed did not default to Hold Jump.");
+        applied.Values["x68.textspeed"] = OptionValue.From("0");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        if (applied.Values["x68.textspeed"].GetString() != "0" || !File.ReadAllText(prefsPath).Contains("text_speed = 0") ||
+            applied.Values["x68.widescreen"].GetString() != "1")
+            throw new Exception("The X68000 text speed was not stored in the game's own options section.");
+        applied.Values["x68.textspeed"] = OptionValue.From("1");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        if (applied.Values["x68.textspeed"].GetString() != "1" || !File.ReadAllText(prefsPath).Contains("text_speed = 1"))
+            throw new Exception("Hold Jump text speed could not be restored.");
 
         var data = Path.Combine(runtime, "datas", "games", "x68-" + identity);
         using (var gameLock = new FileStream(Path.Combine(data, "session.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))

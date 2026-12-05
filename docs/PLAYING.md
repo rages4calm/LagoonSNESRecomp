@@ -356,6 +356,7 @@ Its gameplay improvements are always enabled; display/audio preferences remain a
 | Original Save / Load | F1 with guest function keys enabled | Y |
 | Atlas | Ctrl+M | R3 |
 | Cycle world zoom | Ctrl+Z | L2 |
+| Widescreen / original 4:3 | Alt+W | In-game settings |
 | In-game settings | Ctrl+comma | R2 |
 | Save quick state | F8 | Use keyboard shortcut |
 | Load quick state | F9 | Use keyboard shortcut |
@@ -414,8 +415,8 @@ eight offline awards and active bindings. A visit does not mark every quest comp
 | Close | Escape | B |
 
 In Settings, Up/Down selects rows, Left/Right adjusts volume or zoom, and A/Enter
-mutes or opens the quit confirmation. B/Escape cancels. Audio and world zoom
-persist; Quit defaults to Keep playing.
+mutes, switches Widescreen or opens the quit confirmation. B/Escape cancels.
+Audio, world zoom and widescreen persist; Quit defaults to Keep playing.
 
 Widescreen uses an expanded 16:9 canvas with square pixels, fitted to the window.
 World zoom offers **1x, 1.25x and 1.5x**; new
@@ -423,6 +424,14 @@ installs default to **1.25x**. It reveals more scenery without changing the came
 target. Zoomed views move the original HP/MP display to the bottom. The outer
 view draws enemies already active in the original simulation. Map visibility
 does not make every region walkable or extend combat through walls.
+
+**Original 4:3** (Widescreen Off in Settings, **Alt+W**, or **Picture** on
+Companion's X68000 Display page) shows only the game's own 256×256 picture on a
+4:3 screen, with the HP/MP display in its original place. World zoom needs
+widescreen and keeps its setting for when you switch back. Windowed and
+Borderless pixel perfect use whole multiples of the picture's lines; Borderless
+fit uses the largest 4:3 size and Stretch fills the screen. Quick states load in
+either view. Requires the 0.6.5 X68000 game: choose **Update X68000 game** once.
 
 ### X68000 title and opening — Windows 0.6.1
 
@@ -440,11 +449,32 @@ existing saved window sizes and display preferences are preserved.
 
 ### X68000 gameplay and built-in changes
 
-This edition has **38-pixel sword reach**, **4 extra pixels of cleave on each side**,
+This edition keeps the **original X68000 sword contact**. It has
 three-pixel walking steps, eight extra jump-peak updates and sixteen extra
 protection updates. Damaging magic is 50% stronger after defense/resistance;
 enemy/boss EXP and gold are **2x**. New games start with **18 HP / 8 base defense**;
 level 2 maximum HP is 21. Items, Equipment, dialogue and ordinary door waits are quicker.
+
+**Text speed:** hold **Jump** while a page of dialogue is printing and the page
+prints at fast-forward speed; sound pauses until it is printed. Text is never
+skipped or confirmed for you: Jump stays hidden from the game until you release
+it, so every page still needs a new press. Choices, menus, battles and the
+opening are never sped up. **Text speed** on Companion's X68000 Gameplay page
+chooses Hold Jump (default) or Normal.
+
+**Translation fixes:** four unclear lines of nleseul's English 0.9b patch are
+corrected in memory, never on your disks, so saves and backups are unchanged:
+the mayor now says his letter to Prince Philips comes with gold to buy a
+sword, armor and shield (the script gives 350 gold); the stray "Mark" in
+Voloh's three-castles line, "Altand" in the gnome village and "ascend the
+into the heavens" in the gnome cave are fixed. The Atlas Journal page has
+notes for every area of the game, taken from what its characters say.
+
+**Smooth scrolling:** the X68000 draws 61.46 frames a second. The game now
+defaults to **Sync to display: Locked** (F1 menu), which shows each frame on a
+refresh of a 60 Hz screen and follows it with the sound, instead of running
+free and tearing or skipping a frame every ~0.7 s. Choose Auto in the F1 menu
+for the original speed; a choice you made there is kept.
 
 Giles accepts help without spending a Potion and returns to town through the
 original event. There is no Giles escort. Thor has the X68000 story/cutscene/boss

@@ -29,6 +29,7 @@ symbols. The full guide explains guest keyboard mode and all Atlas controls.
 | Original Save / Load | Guest F1 | Y |
 | Atlas | Ctrl+M | R3 |
 | World zoom: 1x / 1.25x / 1.5x | Ctrl+Z | L2 |
+| Widescreen / original 4:3 | Alt+W | Settings |
 | Settings / Quit | Ctrl+comma | R2 |
 | Quick save / quick load | F8 / F9 | Use keyboard shortcuts |
 
@@ -42,18 +43,26 @@ modes. [Complete controls and saves](../docs/PLAYING.md#x68000-enhanced).
 
 - Expanded 16:9 scenery with square pixels, centered camera and live zoom;
   new installations use 1.25x. The zoomed HUD stays at the bottom.
-- 38-pixel sword reach and four extra lateral pixels of cleave, using original
-  sword art and damage/death behavior. Hold the weapon and move to attack.
+- Original 4:3 view (Alt+W, in-game Settings or Companion's Picture setting):
+  only the game's own picture, with no widened scenery or zoom.
+- The original X68000 sword contact, art and damage/death behavior. Hold the
+  weapon and move to attack.
 - Three-pixel walking steps, eight extra jump-peak updates and sixteen extra
   ordinary-hit protection updates; stronger damaging magic and 2x EXP/gold.
 - 18 starting HP and eight base defense; faster menus, dialogue and door waits.
+- Hold Jump while a page of dialogue prints to print it at fast-forward speed
+  (sound pauses meanwhile). Nothing is skipped: release Jump and press it again
+  to continue. Companion's Text speed setting can turn this off.
+- Four unclear lines of the English 0.9b patch are corrected in memory: the
+  mayor's letter and 350 gold (buy a sword, armor and shield), Voloh's three
+  castles, Atland's name in the gnome village and the Tempest Staff line.
 - Potion-free Giles rescue, automatic disk changes and a ready-to-save User Disk.
-- A 49-map scenery Atlas, regional journal, item help, eight offline awards,
+- A 49-map scenery Atlas with notes for every area, regional journal, item help, eight offline awards,
   controller navigation, live audio/zoom settings and a confirmed Quit action.
 
 Gameplay changes are built in. Giles returns to town through the original event;
 there is no escort or SNES-style Thor tablet hunt here. Select the Fur Cloak in
-Items to wear it in cold regions. Carrying it alone does not protect Nasir.
+Items to wear it in cold regions. Carrying it alone does not protect Nassel.
 
 The X68000 edition retains its compatibility/runtime support. The SNES edition's
 native main-CPU claim does not describe this version. Saves and achievements

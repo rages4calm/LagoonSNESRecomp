@@ -7,8 +7,10 @@ public sealed class X68000Adapter : JsonGameAdapterBase
     private const string ReceiptName = "lagoon-extra-install.json";
     private const string AdventureEdition = "x68000-enhanced-adventure";
     private const string EnhancedDirectory = "retrorecomp-expedition";
-    private const string RuntimeRevision = "0.6.0";
-    private const int PresentationVersion = 2;
+    // Every qualified runtime/presentation pair stays playable until the player
+    // chooses Update X68000 game; 0.6.2/4 adds the original 4:3 view.
+    private static readonly (string Revision, int Presentation)[] QualifiedRuntimes =
+        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4) };
     private static readonly ProfileDescriptor EnhancedGame =
         new("enhanced-expedition", "X68000 Enhanced", "x68000-enhanced-expedition");
     private static readonly string PlayerName = OperatingSystem.IsWindows() ? "Lagoon - English.exe" : "Lagoon - English";
@@ -226,8 +228,8 @@ public sealed class X68000Adapter : JsonGameAdapterBase
         var note = Path.Combine(folder, "lagoon-atlas-install.json");
         if (!File.Exists(atlas) || !File.Exists(note) || new FileInfo(note).Length > 16384) return null;
         var info = JsonSerializer.Deserialize<AtlasReceipt>(File.ReadAllText(note), ReceiptFormat);
-        if (info is not { TerrainAreas: 49 } || !((info.RuntimeRevision == RuntimeRevision && info.PresentationVersion == PresentationVersion) ||
-            (info.RuntimeRevision == "0.6.1" && info.PresentationVersion == 3)) || info.SourceIdentity != identity || !HashMatches(atlas, info.Sha256))
+        if (info is not { TerrainAreas: 49 } || !QualifiedRuntimes.Contains((info.RuntimeRevision ?? "", info.PresentationVersion)) ||
+            info.SourceIdentity != identity || !HashMatches(atlas, info.Sha256))
             return null;
         if (info is { Format: 3, OpeningRoute: { MatchedReference: true, Frames: 11100 } }) return atlas;
         return info is { Format: 2,

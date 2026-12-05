@@ -81,12 +81,14 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
     adapter = sdk / "hostkit/adapters/rrhk_x68k.inc"
     host = sdk / "x68000_reference/reference_host.c"
     options = sdk / "hostkit/shell/rrhk_options.c"
+    video = sdk / "hostkit/shell/rrhk_video.c"
     additions = [adapter.parent / name for name in
                  ("lagoon_atlas.inc", "lagoon_exploration.inc", "lagoon_atlas_data.inc", "lagoon_ui_font.generated.h",
                   "lagoon_journal.inc", "lagoon_achievements_data.inc", "lagoon_controls.inc",
                   "lagoon_boot.inc", "lagoon_world_layers.inc", "lagoon_wide.inc", "lagoon_door.inc",
-                  "lagoon_extended_actors.inc", "lagoon_scene_view.inc", "lagoon_view_state.inc")]
-    original = {file: file.read_bytes() for file in (adapter, host, options)}
+                  "lagoon_extended_actors.inc", "lagoon_scene_view.inc", "lagoon_view_state.inc",
+                  "lagoon_guidance.inc", "lagoon_guest_fixes.inc")]
+    original = {file: file.read_bytes() for file in (adapter, host, options, video)}
     if any(file.exists() for file in additions):
         raise ValueError("The private SDK already contains atlas build files.")
     destination.mkdir(parents=True, exist_ok=True)
@@ -115,7 +117,8 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '   {"Save or load", L"Save or load", 1u << X_SAVE_LOAD, RRHK_SYSTEM, 0, {0, 0}, {SDL_CONTROLLER_BUTTON_Y, X_NO_PAD}},\n'
              '   {"Atlas", L"Atlas", 0, RRHK_SYSTEM, 0, {0, 0}, {SDL_CONTROLLER_BUTTON_RIGHTSTICK, X_NO_PAD}}};'),
             ('#include "hostkit/adapters/rrhk_computer.inc"',
-             '#include "hostkit/adapters/rrhk_computer.inc"\n#include "lagoon_atlas.inc"\n#include "lagoon_controls.inc"'
+             '#include "hostkit/adapters/rrhk_computer.inc"\n#include "lagoon_guidance.inc"\n#include "lagoon_atlas.inc"'
+             '\n#include "lagoon_guest_fixes.inc"\n#include "lagoon_controls.inc"'
              '\n#include "lagoon_boot.inc"\n#include "lagoon_world_layers.inc"'
              '\n#include "lagoon_door.inc"\n#include "lagoon_scene_view.inc"'
              '\n#include "lagoon_extended_actors.inc"\n#include "lagoon_wide.inc"\n#include "lagoon_view_state.inc"'),
@@ -126,16 +129,18 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "   if (lagoon_chart.consume_pad_release) {\n"
              "      if (!(p1 | p2)) lagoon_chart.consume_pad_release = false;\n"
              "      p1 = p2 = 0;\n"
-             "   }"),
+             "   }\n"
+             "   p1 = lagoon_text_speed_input(p1);"),
             ("   fast_forward = x_fast_forward();",
              "   lagoon_boot_prepare(p1);\n   fast_forward = lagoon_game_fast_forward();"),
             ("   if (!host_frame() || quit_requested || core_error) return false;",
-             "   lagoon_capture_world_epoch();\n   if (!host_frame() || quit_requested || core_error) return false;"),
+             "   lagoon_guest_fixes();\n   lagoon_capture_world_epoch();\n"
+             "   if (!host_frame() || quit_requested || core_error) return false;"),
             ("   return !frame_limit || frame_number < frame_limit;",
              "   if (lagoon_menu_input.remaining) --lagoon_menu_input.remaining;\n"
              "   lagoon_note_position();\n   return !frame_limit || frame_number < frame_limit;"),
             ("static void x_reset(void) {", "static void x_reset(void) {\n"
-             "   lagoon_release_menu_input();\n   lagoon_boot_reset();\n   lagoon_invalidate_view();\n"
+             "   lagoon_release_menu_input();\n   lagoon_text_hold = false;\n   lagoon_boot_reset();\n   lagoon_invalidate_view();\n"
              "   if (lagoon_chart.open) lagoon_close_atlas();\n"
              "   lagoon_save_history();\n   memset(&lagoon_chart, 0, sizeof lagoon_chart);"),
             ("{ (void)path; return snapshot(load) == RR_STATE_OK; }",
@@ -188,8 +193,20 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "void lagoon_set_sound_volume(int volume) { rr_sound_set_volume(volume); }\n"
              "int lagoon_load_zoom(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"view_zoom\", 0, rr_options.file), 0, 2); }\n"
              "void lagoon_save_zoom(int zoom) { rr_options_store(L\"view_zoom\", zoom); }\n"
+             "int lagoon_load_widescreen(void) { return rr_ini_int(rr_options.section, L\"view_widescreen\", 1, rr_options.file) != 0; }\n"
+             "void lagoon_save_widescreen(int widescreen) { rr_options_store(L\"view_widescreen\", widescreen != 0); }\n"
+             "int lagoon_load_text_speed(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"text_speed\", 1, rr_options.file), 0, 1); }\n"
              "bool rrhk_sound_toggle_mute(void)"),
         ))
+        # The X68000 runs at 61.46 Hz. Auto locks to the display only within 1%,
+        # so on a 60 Hz screen it ran free with vsync off: a repeated or torn
+        # frame every ~0.7 s, most visible when the field scrolls sideways.
+        # Locked (within 3%) presents each frame on a refresh and follows the
+        # screen with the audio rate. A choice made in the menu still wins.
+        write_patch(video, ((
+            'rr_ini_int(rrhk.video_section, L"sync", RRHK_SYNC_AUTO, rrhk.read_file) : RRHK_SYNC_AUTO;',
+            'rr_ini_int(rrhk.video_section, L"sync", RRHK_SYNC_LOCKED, rrhk.read_file) : RRHK_SYNC_LOCKED;',
+        ),))
         write_patch(host, ((
             'if(changed){auto_disk_changes+=(unsigned)changed;notify("Next disk inserted automatically");}',
             'if(changed) auto_disk_changes+=(unsigned)changed;',
@@ -219,7 +236,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
             ("   char core_path[PATH_CAP]", "   const char *atlas_preview = NULL, *lagoon_wide_path = NULL;\n"
              "   bool atlas_tour=false, lagoon_controls_check=false, lagoon_boot_check=false, lagoon_door_check=false, lagoon_crossing_check=false, lagoon_motion_check=false;\n"
              "   bool lagoon_extended_check=false, lagoon_scene_check=false;\n"
-             "   bool lagoon_guest_keys=false;\n   unsigned lagoon_door_frames=0;\n   FILE *lagoon_trace=NULL;\n   char core_path[PATH_CAP]"),
+             "   bool lagoon_guest_keys=false, lagoon_headless_fixes=false, lagoon_text_check=false, lagoon_text_was=false, lagoon_actor_dump=false;\n   unsigned lagoon_door_frames=0, lagoon_text_frames=0, lagoon_text_pages=0, lagoon_hold_fast=0, lagoon_hold_hidden=0;\n   FILE *lagoon_trace=NULL;\n   char core_path[PATH_CAP]"),
             ('      else if(!strcmp(argv[i],"--auto-disk"))',
              '      else if(!strcmp(argv[i],"--lagoon-controls-check")) lagoon_controls_check=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-guest-keys")) lagoon_guest_keys=true;\n'
@@ -229,6 +246,11 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '      else if(!strcmp(argv[i],"--lagoon-extended-check")) lagoon_extended_check=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-scene-check")) lagoon_scene_check=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-motion-check")) lagoon_motion_check=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-original-view")) lagoon_original_view=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-guest-fixes")) lagoon_headless_fixes=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-text-check")) lagoon_text_check=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-actor-dump")) lagoon_actor_dump=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-no-guest-fixes")) lagoon_guest_fixes_off=true;\n'
              '      else if(!strcmp(argv[i],"--auto-disk"))'),
             ('         else if(!strcmp(arg,"--input-events"))',
              '         else if(!strcmp(arg,"--lagoon-frame-trace")) { lagoon_trace=fopen(argv[i],"wb");'
@@ -236,6 +258,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '         else if(!strcmp(arg,"--lagoon-zoom")) {'
              ' if(strlen(argv[i]) != 1 || argv[i][0] < \'0\' || argv[i][0] > \'2\') { fail("Invalid Lagoon zoom"); goto cleanup; }'
              ' lagoon_zoom_mode=argv[i][0]-\'0\'; }\n'
+             '         else if(!strcmp(arg,"--lagoon-text-hold")) { if(sscanf(argv[i],"%llu-%llu",(unsigned long long*)&lagoon_test_jump_from,(unsigned long long*)&lagoon_test_jump_to)!=2) { fail("Invalid text hold range"); goto cleanup; } }\n'
              '         else if(!strcmp(arg,"--lagoon-wide-picture")) lagoon_wide_path=argv[i];\n'
              '         else if(!strcmp(arg,"--atlas-preview")||!strcmp(arg,"--atlas-tour")) {'
              ' atlas_preview=argv[i]; atlas_tour=!strcmp(arg,"--atlas-tour"); }\n         else if(!strcmp(arg,"--input-events"))'),
@@ -247,14 +270,19 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "      if(atlas_tour) { rrhk_bind(rrhk_adapter()); rrhk_options_init(L\"X68000\"); }\n"
              "      while(!quit_requested"),
             ("         if(!host_frame())break;",
+             "         if(lagoon_headless_fixes) lagoon_guest_fixes();\n"
              "         if(lagoon_wide_path || lagoon_motion_check || lagoon_scene_check || lagoon_trace) lagoon_capture_world_epoch();\n"
              "         if(!host_frame())break;\n         if(lagoon_trace) lagoon_trace_view(lagoon_trace);\n         if(atlas_preview) lagoon_note_position();\n"
              "         if(lagoon_door_check && lagoon_door_waiting()) lagoon_door_frames++;\n"
+             "         if(lagoon_text_check && lagoon_test_jump_to) { uint16_t m=lagoon_text_speed_input(0); lagoon_hold_fast+=lagoon_text_fast(); lagoon_hold_hidden+=input_frame>=lagoon_test_jump_from && input_frame<lagoon_test_jump_to && !(m&(1u<<X_B)); }\n"
+             "         if(lagoon_text_check) { bool p=lagoon_text_printing(); lagoon_text_frames+=p; lagoon_text_pages+=p&&!lagoon_text_was; lagoon_text_was=p; }\n"
              "         if(lagoon_motion_check) lagoon_track_wide_motion();\n"
              "         if(lagoon_scene_check) lagoon_track_wide_scene();"),
             ("cleanup:", "cleanup:\n   if(lagoon_trace) fclose(lagoon_trace);"),
             ('   if(capture_path[0] && !capture(capture_path))',
              '   if(lagoon_door_check) fprintf(stderr,"Normal door pacing gated %u frames\\n",lagoon_door_frames);\n'
+             '   if(lagoon_text_check) fprintf(stderr,"Text printing %u frames in %u runs, hold fast %u frames, Jump hidden %u frames\\n",lagoon_text_frames,lagoon_text_pages,lagoon_hold_fast,lagoon_hold_hidden);\n'
+             '   if(lagoon_actor_dump) { const uint8_t *r=core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM); fprintf(stderr,"Actors area %d flag1 %02x modal %d:",lagoon_byte(r,0xeccc),lagoon_byte(r,0x4caf),lagoon_byte(r,0x4d2f)); for(int s=0;s<32;++s){ int a=s*16+0x402e; int x=lagoon_word(r,a),y=lagoon_word(r,a+2); fprintf(stderr," [%d %x,%x v%x s%x k%d]",s,x,y,lagoon_word(r,a+4),lagoon_byte(r,a+6),lagoon_byte(r,a+7)); if(!x&&!y) break; } fputc(10,stderr); }\n'
              '   if(lagoon_motion_check) fprintf(stderr,"Wide motion qualified %u/%u lit frames (%u moving)\\n",'
              ' lagoon_motion_qualified,lagoon_motion_lit,lagoon_motion_moved);\n'
              '   if(lagoon_motion_check && lagoon_motion_earlier_checked) fprintf(stderr,"Earlier epoch continuity verified\\n");\n'
@@ -267,16 +295,32 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '   if(atlas_preview && (!headless || !lagoon_chart_preview(atlas_preview,atlas_tour))) {'
              ' fail("Atlas preview could not verify this route"); goto cleanup; }\n   if(capture_path[0] && !capture(capture_path))'),
         ))
-        with tempfile.TemporaryDirectory(prefix="lagoon-atlas-preview-") as scratch:
+        # Like the opening-only update, compile in a private build tree: the
+        # retained converter build stays exactly as Update X68000 game needs it.
+        with tempfile.TemporaryDirectory(prefix="lagoon-atlas-preview-") as scratch, \
+                tempfile.TemporaryDirectory(prefix="a-", dir=project) as atlas_build:
             preview = Path(scratch) / "Lagoon - Atlas Preview.exe"
+            atlas_dir = Path(atlas_build)
+            atlas_game = atlas_dir / game.relative_to(build_dir)
             with (destination / "atlas-build.log").open("wb") as log:
-                subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
-                replace_file(game, preview)
+                # CMake hashes reference_host.c into the snapshot ABI when it
+                # configures. Configure from the delivered player's source, as
+                # the opening-only update does, so both builds share its ABI.
+                preview_host = host.read_bytes()
+                host.write_bytes(normal_host)
+                try:
+                    configure_atlas(cmake, cache, atlas_dir, log)
+                finally:
+                    host.write_bytes(preview_host)
+                subprocess.run([cmake, "--build", str(atlas_dir), *command[3:]],
+                               check=True, stdout=log, stderr=subprocess.STDOUT)
+                replace_file(atlas_game, preview)
                 # The SDK includes reference_host.c in its snapshot ABI stamp.
                 # The delivered player only changes the presentation adapter.
                 host.write_bytes(normal_host)
-                subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
-            replace_file(game, built)
+                subprocess.run([cmake, "--build", str(atlas_dir), *command[3:]],
+                               check=True, stdout=log, stderr=subprocess.STDOUT)
+            replace_file(atlas_game, built)
             with tempfile.TemporaryDirectory(prefix="lagoon-atlas-check-") as checks:
                 if keep_diagnostics:
                     replace_file(preview, destination / preview.name)
@@ -341,7 +385,7 @@ def qualify(executable, stock, preview, output):
             route = ("11101 11651 joy 4 1\n11700 12190 joy 5 1\n"
                      "12250 12400 joy 6 1\n12440 12600 joy 7 1\n")
             frames = 12710
-        if label == "doors":
+        if label in ("doors", "original"):
             route = ("11101 11651 joy 4 1\n11681 11709 joy 6 1\n11719 11749 joy 4 1\n"
                      "12211 12236 joy 6 1\n12254 12279 joy 7 1\n12308 12351 joy 5 1\n")
             frames = 12710
@@ -368,11 +412,17 @@ def qualify(executable, stock, preview, output):
             args += ["--lagoon-wide-picture", "crossing-wide.bmp", "--lagoon-crossing-check"]
         elif label == "tour":
             args += ["--atlas-tour", "tour.bmp", "--lagoon-wide-picture", "church-wide.bmp"]
+        elif label == "original":
+            args += ["--lagoon-door-check", "--lagoon-original-view", "--lagoon-frame-trace", "trace.csv"]
         elif snapshot:
             args = ["--headless", "--mute", "--frames", "120", "--report", report_name,
                     "--state-slot", str(snapshot), "--state-load-start"]
+            if label == "original-resume":
+                args.append("--lagoon-original-view")
         elif preview is not None:
             args += ["--state-slot", "quick.rrstate", "--state-save-at", "11080"]
+        if label == "original-save":
+            args.append("--lagoon-original-view")
         result = subprocess.run([str(isolated), *args], cwd=directory, capture_output=True, text=True,
                                 creationflags=subprocess.CREATE_NO_WINDOW,
                                 timeout=120 if preview is None else None,
@@ -385,7 +435,7 @@ def qualify(executable, stock, preview, output):
             if not timing:
                 raise ValueError("The controller did not complete the accelerated opening.")
             proof["controller_boot_ready_frame"] = int(timing.split()[5].rstrip(","))
-        if label == "doors":
+        if label in ("doors", "original"):
             timing = next((line for line in result.stderr.splitlines() if line.startswith("Normal door pacing gated ")), "")
             if not timing or not (int(timing.split()[4]) == 0 or 140 <= int(timing.split()[4]) <= 180):
                 raise ValueError(f"The two normal door transitions did not have the expected pacing gates: {timing}")
@@ -404,6 +454,16 @@ def qualify(executable, stock, preview, output):
                 proof["door_reveal_frames"] = reveals
             else:
                 proof["dialogue_backdrop_frames"] = dialogue
+        if label == "original":
+            # 4:3 presents the guest's own field: never a composed wide frame.
+            rows = [line.split(",") for line in (directory / "trace.csv").read_text().splitlines()]
+            field = [row for row in rows if row[1] != "0" and row[4:6] == ["256", "256"]]
+            composed = [row for row in rows if row[8] != "0" or row[9] != "0" or row[11] != "0"
+                        or row[18] != row[4] or row[19] != row[5]]
+            if len(field) < 1000 or composed:
+                raise ValueError(f"Original view composed {len(composed)} of {len(field)} gameplay frames.")
+            proof["original_view_frames"] = len(field)
+            (directory / "trace.csv").unlink()
         if label == "motion":
             motion = next((line for line in result.stderr.splitlines() if line.startswith("Wide motion qualified ")), "")
             if not motion:
@@ -443,6 +503,10 @@ def qualify(executable, stock, preview, output):
             raise ValueError("Opening or User Disk qualification failed.")
         return {**{key: report[key] for key in ("frames", "cpu", "ram_fnv64", "pcm_fnv64", "final_video_fnv64")}, **proof}
 
+    # Guest fixes (lagoon_guest_fixes.inc) run only in the windowed frame loop,
+    # so these headless runs compare the host alone, exactly as if each run
+    # were started with --lagoon-no-guest-fixes. The preview applies them in
+    # headless runs only when asked with --lagoon-guest-fixes.
     with ThreadPoolExecutor(2) as runs:
         atlas = runs.submit(replay, "atlas", executable)
         control = runs.submit(replay, "control", stock)
@@ -451,14 +515,23 @@ def qualify(executable, stock, preview, output):
             raise ValueError("Atlas and unmodified player differ on the opening route.")
         if preview is None:
             return {**hashes, "matched_reference": True}
-        old_state = output / "control/quick.rrstate"
+        # The Atlas host's quick states carry a version 2 header with view
+        # data, so stock and Atlas states are not interchangeable by design.
+        # Each Atlas build must resume its own state.
         new_state = output / "atlas/quick.rrstate"
-        resume = runs.submit(replay, "resume", executable, old_state)
-        reverse = runs.submit(replay, "reverse", stock, new_state)
-        if resume.result() != reverse.result():
-            raise ValueError("The old and new players resumed different state.")
+        resume = runs.submit(replay, "resume", executable, new_state)
+        resume.result()
+        if preview is not None:
+            # Quick states carry no view preference: each loads in the other view.
+            saves = {label: runs.submit(replay, label, preview) for label in ("wide-save", "original-save")}
+            if saves["wide-save"].result() != saves["original-save"].result():
+                raise ValueError("Saving in the original 4:3 view changed the opening route.")
+            crossed = [runs.submit(replay, "wide-resume", preview, output / "original-save/quick.rrstate"),
+                       runs.submit(replay, "original-resume", preview, output / "wide-save/quick.rrstate")]
+            if not crossed[0].result() == crossed[1].result() == resume.result():
+                raise ValueError("Quick states resumed differently across widescreen and the original 4:3 view.")
     with ThreadPoolExecutor(3) as runs:
-        checks = {name: runs.submit(replay, name, preview) for name in ("boot", "doors", "dialogue", "extended", "motion", "preview", "tour", "controls", "crossing", "mayor", "shop")}
+        checks = {name: runs.submit(replay, name, preview) for name in ("boot", "doors", "dialogue", "extended", "motion", "preview", "tour", "controls", "crossing", "mayor", "shop", "original")}
         failure = [str(future.exception()) for future in checks.values() if future.exception()]
         if failure:
             raise ValueError("\n".join(failure))
@@ -466,6 +539,12 @@ def qualify(executable, stock, preview, output):
             raise ValueError("The atlas capture build differed from normal gameplay.")
         boot_ready = checks["boot"].result()["controller_boot_ready_frame"]
         door_frames = checks["doors"].result()["normal_door_pacing_frames"]
+        hash_keys = ("frames", "cpu", "ram_fnv64", "pcm_fnv64", "final_video_fnv64")
+        original = checks["original"].result()
+        if ({key: original[key] for key in hash_keys} != {key: checks["doors"].result()[key] for key in hash_keys}
+                or original["normal_door_pacing_frames"] != door_frames):
+            raise ValueError("The original 4:3 view changed gameplay on the door route.")
+        original_frames = original["original_view_frames"]
         wide_motion = checks["motion"].result()["wide_motion_frames"]
         moved_frames = checks["motion"].result()["wide_motion_moved_frames"]
         door_backdrop = checks["doors"].result()["door_backdrop_frames"]
@@ -494,7 +573,7 @@ def qualify(executable, stock, preview, output):
             "controller_settings_checked": True,
             "controller_atlas_tabs_checked": True,
             "map_fit_checked": True, "controller_first_boot_checked": True,
-            "widescreen_checked": True, "wide_area_routes": area_proof, "zoom_routes": zoom_proof,
+            "widescreen_checked": True, "original_view_frames": original_frames, "wide_area_routes": area_proof, "zoom_routes": zoom_proof,
             "late_routes": late_proof, "atlas_doorways_checked": True,
             "normal_door_pacing_checked": True,
             "controller_boot_ready_frame": boot_ready, "normal_door_pacing_frames": door_frames,

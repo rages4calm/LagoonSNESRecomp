@@ -53,7 +53,7 @@ static void lagoon_capture_world_epoch(void) {
         lagoon_capture_extended_actors(&lagoon_before_picture.world, ram_size, &lagoon_before_picture.actors);
 }
 
-static bool lagoon_has_wide_canvas(void) {
+static bool lagoon_gameplay_field(void) {
     /* The original prologue also uses256x256. It is a square film, not a
      * gameplay world with extra margins. Warm resets also retain old RAM. */
     if (width != LAGOON_VIEW || height != LAGOON_VIEW || lagoon_boot.active) return false;
@@ -63,6 +63,30 @@ static bool lagoon_has_wide_canvas(void) {
         lagoon_word(ram, 2) == 0x5efe && lagoon_word(ram, 4) == 0x6100 &&
         lagoon_word(ram, 6) == 0x5bd4 &&
         (lagoon_zoom_ready || lagoon_scene_view(ram, size).area != 0);
+}
+
+static bool lagoon_has_wide_canvas(void) {
+    return !lagoon_original_view && lagoon_gameplay_field();
+}
+
+/* The X68000 shows this 256-line field on a 4:3 screen. Window and pixel
+ * perfect modes use a whole multiple of its lines; Fit uses the largest 4:3. */
+static bool lagoon_original_rect(int canvas_w, int canvas_h, int mode, SDL_Rect *rect) {
+    if (canvas_w < 1 || canvas_h < 1) return false;
+    int scale = SDL_min(canvas_h / LAGOON_VIEW, canvas_w * 3 / (LAGOON_VIEW * 4));
+    int w, h;
+    if (mode != 2 && scale >= 1) {
+        h = LAGOON_VIEW * scale;
+        w = (h * 8 + 3) / 6;
+    } else if ((int64_t)canvas_w * 3 > (int64_t)canvas_h * 4) {
+        h = canvas_h;
+        w = (int)(((int64_t)h * 8 + 3) / 6);
+    } else {
+        w = canvas_w;
+        h = (int)(((int64_t)w * 6 + 4) / 8);
+    }
+    *rect = (SDL_Rect){(canvas_w - w) / 2, (canvas_h - h) / 2, w, h};
+    return true;
 }
 
 static int x_height(void);
@@ -78,7 +102,11 @@ static bool lagoon_default_window_size(int usable_w, int usable_h, int *w, int *
 
 static void lagoon_frame_start(void *window, void *renderer) {
     bool fresh = !ca.started;
-    if (fresh) lagoon_zoom_mode = lagoon_load_zoom();
+    if (fresh) {
+        lagoon_zoom_mode = lagoon_load_zoom();
+        lagoon_original_view = !lagoon_load_widescreen();
+        lagoon_text_speed = lagoon_load_text_speed();
+    }
     /* A saved window is the player's preference. Never replace it, and do
      * not change an existing fullscreen setting while improving defaults. */
     FILE *saved = fresh ? fopen(player_config, "rb") : NULL;
@@ -120,6 +148,8 @@ static bool lagoon_opening_rect(int canvas_w, int canvas_h, int native_w, int na
 }
 
 static bool lagoon_picture_rect(int canvas_w, int canvas_h, int mode, SDL_Rect *rect) {
+    if (lagoon_original_view && lagoon_gameplay_field())
+        return lagoon_original_rect(canvas_w, canvas_h, mode, rect);
     if (!lagoon_has_wide_canvas()) {
         if ((lagoon_boot.active && lagoon_boot.stage != LAGOON_BOOT_GAME) || !lagoon_zoom_ready)
             return lagoon_opening_rect(canvas_w, canvas_h, x_width(), x_height(), mode, rect);
@@ -513,7 +543,7 @@ static void lagoon_trace_view(FILE *trace) {
     observed_room |= scene.area != 0;
     if (!observed_room || !ram || !last_pixels) return;
     int x = lagoon_word(ram, 0x402e), y = lagoon_word(ram, 0x4030);
-    unsigned ink[3] = {0}, vertical[2] = {0}, match = 0, kind = 0, enemy = 0, hud = 0, restored = 0;
+    unsigned ink[3] = {0}, vertical[2] = {0}, match = 0, kind = 0, enemy = 0, hud = 0, restored = 0, compose_us = 0;
     SDL_Rect view = lagoon_world_view();
     if (lagoon_has_wide_canvas()) {
         static uint32_t picture[X_MAX_WIDTH * LAGOON_VIEW];
@@ -521,7 +551,9 @@ static void lagoon_trace_view(FILE *trace) {
             for (int col = 0; col < LAGOON_VIEW; ++col)
                 picture[row*X_MAX_WIDTH + col] = lagoon_wide_reference_pixel((size_t)row*LAGOON_VIEW + col);
         LagoonWideFrameInfo info;
+        const Uint64 compose_started = SDL_GetPerformanceCounter();
         lagoon_compose_picture(picture, &info);
+        compose_us = (unsigned)((SDL_GetPerformanceCounter() - compose_started) * 1000000u / SDL_GetPerformanceFrequency());
         kind = info.staggered ? 3 : info.live ? 1 : info.backdrop ? 2 : 0;
         enemy = info.enemy;
         hud = info.hud;
@@ -553,12 +585,12 @@ static void lagoon_trace_view(FILE *trace) {
             break;
         }
     }
-    fprintf(trace, "%u,%u,%d,%d,%u,%u,%d,%d,%u,%u,%u,%u,%u,%d,%x,%x,%x,%x,%d,%d,%u,%u,%d,%d,%d,%d,%u,%u,%u,%d,%d\n",
+    fprintf(trace, "%u,%u,%d,%d,%u,%u,%d,%d,%u,%u,%u,%u,%u,%d,%x,%x,%x,%x,%d,%d,%u,%u,%d,%d,%d,%d,%u,%u,%u,%d,%d,%u\n",
             frame_number, scene.area, x, y, width, height, scene.door, scene.modal,
             kind, ink[0], ink[1], ink[2], match, lagoon_byte(ram, 0x4035),
             VCReg0[1], VCReg1[0], VCReg1[1], VCReg2[1], lagoon_picture_width(), lagoon_picture_height(), enemy, hud,
             actor_x, actor_y, actor_hp, pose, vertical[0], vertical[1], restored,
-            lagoon_byte(ram, 0x403c), lagoon_byte(ram, 0x4cfe));
+            lagoon_byte(ram, 0x403c), lagoon_byte(ram, 0x4cfe), compose_us);
 }
 
 static unsigned lagoon_scene_held_doors, lagoon_scene_held_dialogue, lagoon_scene_center_mismatches;

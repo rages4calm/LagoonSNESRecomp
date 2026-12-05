@@ -17,6 +17,17 @@ internal static class X68000Preferences
             Choices: new[] { new ChoiceItem("0", "Sharp pixels"), new ChoiceItem("2", "Scale2x"),
                              new ChoiceItem("1", "xBR smooth"), new ChoiceItem("3", "Scanlines") }),
             "X68000", "filter"),
+        new(new("x68.widescreen", "Display", "Picture", OptionKind.Choice, OptionValue.From("1"),
+            "Original 4:3 shows only the game's own picture, without widened scenery or world zoom. Alt+W switches in game. " +
+            "Games set up before Companion 0.6.5 need Update X68000 game once.",
+            Choices: new[] { new ChoiceItem("1", "Widescreen 16:9"), new ChoiceItem("0", "Original 4:3") }),
+            "X68000.Options", "view_widescreen"),
+        new(new("x68.textspeed", "Gameplay", "Text speed", OptionKind.Choice, OptionValue.From("1"),
+            "Hold Jump while a page of dialogue is printing to print it at fast-forward speed; sound pauses meanwhile. " +
+            "Text is never skipped: release Jump and press it again to continue. " +
+            "Games set up before Companion 0.6.5 need Update X68000 game once.",
+            Choices: new[] { new ChoiceItem("1", "Hold Jump to speed up"), new ChoiceItem("0", "Normal") }),
+            "X68000.Options", "text_speed"),
     };
 
     internal static IEnumerable<OptionDefinition> Options => Fields.Select(setting => setting.Option);

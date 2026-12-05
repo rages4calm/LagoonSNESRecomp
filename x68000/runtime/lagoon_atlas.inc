@@ -12,15 +12,26 @@ enum {
     LAGOON_MAP, LAGOON_ROUTES, LAGOON_ITEMS, LAGOON_JOURNAL, LAGOON_TROPHIES, LAGOON_CONTROLS,
     LAGOON_SETTINGS, LAGOON_PAGES
 };
-enum { LAGOON_VOLUME, LAGOON_MUTE, LAGOON_VIEW_ZOOM, LAGOON_QUIT, LAGOON_SETTINGS_ROWS };
+enum { LAGOON_VOLUME, LAGOON_MUTE, LAGOON_VIEW_ZOOM, LAGOON_WIDESCREEN, LAGOON_QUIT, LAGOON_SETTINGS_ROWS };
 static const char *const lagoon_zoom_labels[] = {"1x", "1.25x", "1.5x"};
 static int lagoon_zoom_mode;
+/* Original view shows only the game's own 256x256 field at 4:3. It is a
+ * player preference, not guest state: quick states keep their zoom data. */
+static bool lagoon_original_view;
 int lagoon_load_zoom(void);
 void lagoon_save_zoom(int zoom);
+int lagoon_load_widescreen(void);
+void lagoon_save_widescreen(int widescreen);
 
 static void lagoon_adjust_zoom(int step) {
+    if (lagoon_original_view) return;
     lagoon_zoom_mode = (lagoon_zoom_mode + step + 3) % 3;
     lagoon_save_zoom(lagoon_zoom_mode);
+}
+
+static void lagoon_toggle_widescreen(void) {
+    lagoon_original_view = !lagoon_original_view;
+    lagoon_save_widescreen(!lagoon_original_view);
 }
 
 int lagoon_sound_volume(void);
@@ -221,6 +232,7 @@ static bool lagoon_settings_event(const SDL_Event *event, int key, int pad, bool
     } else if ((!key || !event->key.repeat) && (accept || left || right)) {
         if (lagoon_chart.settings_row == LAGOON_MUTE) rrhk_sound_toggle_mute();
         if (lagoon_chart.settings_row == LAGOON_VIEW_ZOOM) lagoon_adjust_zoom(left ? -1 : 1);
+        if (lagoon_chart.settings_row == LAGOON_WIDESCREEN) lagoon_toggle_widescreen();
         if (lagoon_chart.settings_row == LAGOON_QUIT && accept) {
             lagoon_chart.confirm_quit = true;
             lagoon_chart.quit_selected = false;
@@ -266,7 +278,14 @@ static bool lagoon_chart_event(const SDL_Event *event, bool *running) {
         if ((zoom_trigger || zoom_key) && !ui->menu && !ui->paused && !ui->capturing &&
             input_focus && lagoon_chart.area) {
             lagoon_adjust_zoom(1);
-            player_notice(lagoon_zoom_labels[lagoon_zoom_mode]);
+            player_notice(lagoon_original_view ? "Zoom needs widescreen (Alt+W)" : lagoon_zoom_labels[lagoon_zoom_mode]);
+            return true;
+        }
+        bool widescreen_key = key == SDL_SCANCODE_W && !event->key.repeat &&
+            (mod & KMOD_ALT) && !(mod & KMOD_CTRL);
+        if (widescreen_key && !ui->menu && !ui->paused && !ui->capturing && input_focus) {
+            lagoon_toggle_widescreen();
+            player_notice(lagoon_original_view ? "Original 4:3" : "Widescreen");
             return true;
         }
         if ((toggle || settings) && !ui->menu && !ui->paused && !ui->capturing && input_focus) {
@@ -520,9 +539,9 @@ static void lagoon_chart_draw_items(SDL_Renderer *renderer, int ox, int oy, int 
 static void lagoon_chart_draw_journal(SDL_Renderer *renderer, int ox, int oy, int unit) {
     char value[72];
     rr_menu_box(renderer, ox, oy, unit, 9, 25, 237, 1, 78, 80, 86, 255);
-    lagoon_text(renderer, ox, oy, unit, 9, 28, "Nasir", 0xedc977, true);
+    lagoon_text(renderer, ox, oy, unit, 9, 28, "Nassel", 0xedc977, true);
     if (!lagoon_journal.level) {
-        lagoon_text(renderer, ox, oy, unit, 9, 54, "Play a little longer to see Nasir's stats.", 0xbdb8a7, false);
+        lagoon_text(renderer, ox, oy, unit, 9, 54, "Play a little longer to see Nassel's stats.", 0xbdb8a7, false);
         return;
     }
     snprintf(value, sizeof value, "Level %d", lagoon_journal.level);
@@ -552,27 +571,7 @@ static void lagoon_chart_draw_journal(SDL_Renderer *renderer, int ox, int oy, in
         "Routes records exits you have already used.",
         "This edition follows its own story and puzzles."
     };
-    if (lagoon_chart.area >= 1 && lagoon_chart.area <= 3) {
-        lines[0] = "Visit the bakery, NW neighbor and diviner.";
-        lines[1] = "Mayor's wife, church, then NW neighbor again.";
-        lines[2] = "Return to the mayor for a letter and money.";
-        lines[3] = "Buy and equip sword, armor and shield.";
-    } else if (lagoon_chart.area >= 4 && lagoon_chart.area <= 7) {
-        lines[0] = "Giles needs help, not your healing Potion.";
-        lines[1] = "Climb to Giles and help him.";
-        lines[2] = "Then return to Atland's diviner for a blade.";
-        lines[3] = "Her blade opens Samson's chamber.";
-    } else if (lagoon_chart.area == 8) {
-        lines[0] = "Elves guard the way into Voloh.";
-        lines[1] = "Visit Nasir's family in Atland for bread.";
-        lines[2] = "Bring the bread back to the elves.";
-        lines[3] = "Hold Sword while approaching enemies.";
-    } else if (lagoon_chart.area == 9) {
-        lines[0] = "Speak to Mathias and the village elder.";
-        lines[1] = "Find Zerah at the back of the village.";
-        lines[2] = "Continue toward Philips Castle afterwards.";
-        lines[3] = "X68000 Voloh has no tablet hunt.";
-    }
+    lagoon_area_notes(lagoon_chart.area, lines);
     for (int i = 0; i < 4; ++i)
         lagoon_text(renderer, ox, oy, unit, 9, 138 + 9*i, lines[i], 0xbdb8a7, false);
 }
@@ -611,13 +610,16 @@ static void lagoon_chart_draw_controls(SDL_Renderer *renderer, int ox, int oy, i
         lagoon_text(renderer, ox, oy, unit, 134, y, rows[row].key, 0xf5f1df, false);
         lagoon_text(renderer, ox, oy, unit, 197, y, binding, 0xf5f1df, false);
     }
-    lagoon_text(renderer, ox, oy, unit, 9, 134, "Open Settings", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 134, 134, "Ctrl+,", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 197, 134, "RT", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 9, 147, "Cycle view zoom", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 134, 147, "Ctrl+Z", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 197, 147, "LT", 0xf5f1df, false);
-    lagoon_text(renderer, ox, oy, unit, 9, 165, "Hold Sword and move into enemies to attack.", 0xedc977, false);
+    lagoon_text(renderer, ox, oy, unit, 9, 125, "Open Settings", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 134, 125, "Ctrl+,", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 197, 125, "RT", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 9, 138, "Cycle view zoom", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 134, 138, "Ctrl+Z", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 197, 138, "LT", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 9, 151, "Widescreen on/off", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 134, 151, "Alt+W", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 197, 151, "Settings", 0xf5f1df, false);
+    lagoon_text(renderer, ox, oy, unit, 9, 166, "Hold Sword and move into enemies to attack.", 0xedc977, false);
 }
 
 static void lagoon_draw_award_toast(SDL_Renderer *renderer) {
@@ -739,7 +741,7 @@ static void lagoon_chart_draw_map(SDL_Renderer *renderer) {
     int legend_y = map_top + 7;
     lagoon_map_player_marker(renderer, ox + (key_x + 6) * unit, oy + (legend_y + 5) * unit, unit);
     lagoon_text(renderer, ox, oy, unit, key_x + 15, legend_y,
-        current ? "Nasir" : "Last position", 0xf5f1df, false);
+        current ? "Nassel" : "Last position", 0xf5f1df, false);
     int route_title = legend_y + (compact ? 21 : 16);
     if (current && lagoon_chart.door_count) {
         lagoon_map_door_marker(renderer, ox + (key_x + 6) * unit, oy + (route_title + 5) * unit, unit);
@@ -805,7 +807,7 @@ static void lagoon_chart_draw_map(SDL_Renderer *renderer) {
 }
 
 static void lagoon_chart_draw_settings(SDL_Renderer *renderer, int ox, int oy, int unit) {
-    static const char *const labels[] = {"Volume", "Mute", "View zoom", "Quit to desktop"};
+    static const char *const labels[] = {"Volume", "Mute", "View zoom", "Widescreen", "Quit to desktop"};
     const int scale = SDL_max(1, (unit + 1) / 2);
     char volume[16];
     snprintf(volume, sizeof volume, "%d%%", lagoon_sound_volume());
@@ -820,7 +822,10 @@ static void lagoon_chart_draw_settings(SDL_Renderer *renderer, int ox, int oy, i
     }
     lagoon_scaled_text(renderer, ox, oy, unit, 198, 42, volume, 0xf5f1df, true, scale);
     lagoon_scaled_text(renderer, ox, oy, unit, 198, 65, rrhk_sound_muted() ? "On" : "Off", 0xf5f1df, true, scale);
-    lagoon_scaled_text(renderer, ox, oy, unit, 198, 88, lagoon_zoom_labels[lagoon_zoom_mode], 0xf5f1df, true, scale);
+    /* Zoom only widens the scenery, so the original 4:3 field has none. */
+    lagoon_scaled_text(renderer, ox, oy, unit, 198, 88, lagoon_original_view ? "-" : lagoon_zoom_labels[lagoon_zoom_mode],
+                       lagoon_original_view ? 0x8f8b80 : 0xf5f1df, true, scale);
+    lagoon_scaled_text(renderer, ox, oy, unit, 198, 111, lagoon_original_view ? "Off" : "On", 0xf5f1df, true, scale);
     lagoon_scaled_text(renderer, ox, oy, unit, 9, 157, "D-pad / Arrows: adjust   A / Enter: select", 0xf5f1df, false, scale);
     if (!lagoon_chart.confirm_quit) return;
     rr_menu_box(renderer, ox, oy, unit, 0, 0, 256, 192, 7, 8, 12, 255);
@@ -1013,6 +1018,7 @@ static bool lagoon_chart_preview(const char *path, bool tour) {
                 lagoon_preview_settings_size("settings-narrow.bmp", 854, 480) &&
                 lagoon_preview_settings_size("settings-ultrawide.bmp", 2560, 1080) && result;
             result = lagoon_preview_key(SDL_SCANCODE_DOWN) && lagoon_preview_key(SDL_SCANCODE_DOWN) &&
+                lagoon_preview_key(SDL_SCANCODE_DOWN) && lagoon_chart.settings_row == LAGOON_WIDESCREEN &&
                 lagoon_preview_key(SDL_SCANCODE_DOWN) && lagoon_preview_key(SDL_SCANCODE_RETURN) && lagoon_chart.confirm_quit &&
                 !lagoon_chart.quit_selected && lagoon_preview_image(renderer, surface, "quit.bmp") &&
                 lagoon_preview_key(SDL_SCANCODE_RETURN) && !lagoon_chart.confirm_quit && result;

@@ -58,6 +58,7 @@ static bool lagoon_control_event(const SDL_Event *event, bool *running) {
 }
 #ifdef LAGOON_ATLAS_PREVIEW
 static bool x_run_frame(uint16_t p1, uint16_t p2);
+static bool lagoon_original_rect(int canvas_w, int canvas_h, int mode, SDL_Rect *rect);
 
 static bool lagoon_pad_run(SDL_Joystick *pad, int button, unsigned hold, unsigned wait) {
     if (SDL_JoystickSetVirtualButton(pad, button, 1)) return false;
@@ -144,6 +145,13 @@ static bool lagoon_test_settings(SDL_Joystick *pad) {
         lagoon_chart.settings_row != LAGOON_VIEW_ZOOM ||
         !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || lagoon_zoom_mode != 1 ||
         !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) ||
+        lagoon_chart.settings_row != LAGOON_WIDESCREEN || lagoon_original_view ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_A) || !lagoon_original_view ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_UP) ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || lagoon_zoom_mode != 1 ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || lagoon_original_view ||
+        !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) ||
         !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_A) || !lagoon_chart.confirm_quit ||
         lagoon_chart.quit_selected || !lagoon_pad_event(pad, SDL_CONTROLLER_BUTTON_BACK) ||
         lagoon_chart.page != LAGOON_SETTINGS || !lagoon_chart.confirm_quit ||
@@ -152,13 +160,31 @@ static bool lagoon_test_settings(SDL_Joystick *pad) {
         !x_run_frame(0, 0) || !x_run_frame(0, 0)) return false;
     rrhk_load_bindings();
     rrhk_options_init(L"X68000");
-    if (lagoon_sound_volume() != before - 5 || !rrhk_sound_muted() || lagoon_load_zoom() != 1) return false;
+    if (lagoon_sound_volume() != before - 5 || !rrhk_sound_muted() || lagoon_load_zoom() != 1 ||
+        lagoon_load_widescreen() != 1) return false;
     trigger.caxis.axis = SDL_CONTROLLER_AXIS_TRIGGERLEFT;
     trigger.caxis.value = 28000;
     if (!lagoon_control_event(&trigger, &running) || !running || lagoon_zoom_mode != 2) return false;
     if (lagoon_control_event(&trigger, &running) && lagoon_zoom_mode != 2) return false;
     trigger.caxis.value = 0;
     lagoon_control_event(&trigger, &running);
+    /* Original view: persisted, refuses zoom, and places a 4:3 picture. */
+    SDL_Event alt_w = {0};
+    alt_w.type = SDL_KEYDOWN;
+    alt_w.key.keysym.scancode = SDL_SCANCODE_W;
+    alt_w.key.keysym.mod = KMOD_LALT;
+    if (!lagoon_control_event(&alt_w, &running) || !running || !lagoon_original_view ||
+        lagoon_load_widescreen() != 0) return false;
+    trigger.caxis.value = 28000;
+    if (!lagoon_control_event(&trigger, &running) || lagoon_zoom_mode != 2 || lagoon_load_zoom() != 2) return false;
+    trigger.caxis.value = 0;
+    lagoon_control_event(&trigger, &running);
+    SDL_Rect rect;
+    if (!lagoon_original_rect(1280, 720, 0, &rect) || rect.w != 683 || rect.h != 512 || rect.x != 298 || rect.y != 104 ||
+        !lagoon_original_rect(1920, 1080, 2, &rect) || rect.w != 1440 || rect.h != 1080 || rect.x != 240 ||
+        !lagoon_original_rect(2560, 1080, 1, &rect) || rect.w != 1365 || rect.h != 1024 ||
+        !lagoon_original_rect(320, 200, 0, &rect) || rect.w != 267 || rect.h != 200) return false;
+    if (!lagoon_control_event(&alt_w, &running) || lagoon_original_view || lagoon_load_widescreen() != 1) return false;
     lagoon_zoom_mode = 0;
     fprintf(stderr, "Controller Settings, modal focus, and audio persistence verified\n");
     return true;

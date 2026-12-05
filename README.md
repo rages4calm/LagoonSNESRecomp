@@ -2,12 +2,12 @@
 
 <p align="center"><img src="docs/branding/lagoon-logo.png" width="680" alt="Lagoon logo redrawn by DarkShadowRage"></p>
 
-[![Windows x64 0.6.4 - SNES and X68000](docs/badges/windows.svg?v=0.6.4)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.4/Lagoon-Companion-0.6.4-win-x64.zip)
+[![Windows x64 0.6.5 - SNES and X68000](docs/badges/windows.svg?v=0.6.5)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.5/Lagoon-Companion-0.6.5-win-x64.zip)
 
-**Windows 0.6.4: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
+**Windows 0.6.5: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
-[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.4) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Build and mod](docs/BUILDING.md)
+[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.5) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
 
@@ -72,12 +72,12 @@ Gameplay options are selectable in Companion. Faster menus, Giles first aid and 
 This is the original Sharp X68000 game with its own story events and thrust-and-contact combat. Its gameplay improvements are **built in**, rather than split into profiles or toggles.
 
 - **English translation**, Start/Enter opening skip, and automatic disk changes with a ready-to-save User Disk.
-- **Expanded 16:9 view with square pixels**, centered camera and live 1x / 1.25x / 1.5x zoom. Expanded scenery and supported actors; the original HUD moves to the bottom in zoomed views.
-- **38-pixel sword reach and 4 pixels of lateral cleave**, respecting walls and keeping the original sword artwork, damage rolls and enemy death behavior. Hold the sword ready while moving into enemies.
+- **Expanded 16:9 view with square pixels**, centered camera and live 1x / 1.25x / 1.5x zoom. Expanded scenery and supported actors; the original HUD moves to the bottom in zoomed views. **Original 4:3** is one switch away (Alt+W, in-game Settings or Companion).
+- **The original X68000 sword contact**, with its own artwork, damage rolls and enemy death behavior. Hold the sword ready while moving into enemies.
 - **Faster movement and recovery:** three pixels per walking step, eight extra jump-peak updates and sixteen extra protection updates after ordinary hits.
 - **Gentler opening:** 18 HP and 8 base defense; level 2 maximum HP is 21.
 - **2x enemy/boss EXP and gold**, plus 50% stronger damaging magic after defense and resistance.
-- **Quicker dialogue, Items/Equipment and ordinary door waits.** Save/Load keeps the original game menu, with disk handling automatic.
+- **Quicker dialogue, Items/Equipment and ordinary door waits**; **hold Jump** while a page prints to print it at fast-forward speed, and four unclear lines of the English patch read correctly, including the mayor's letter and 350 gold. Save/Load keeps the original game menu, with disk handling automatic.
 - **Potion-free Giles rescue.** He returns to town through the original event; this version has no Giles escort or SNES-style Thor tablet hunt.
 - **49-map scenery Atlas:** pan, zoom, visited-room browsing, doorway markers, recorded crossings, item help, regional journal, controls and eight offline awards.
 - **In-game audio/zoom settings and Quit**, with controller navigation. Dialogue quick states preserve the surrounding scenery. Global palette effects cover the expanded view without leaving black margins.
@@ -109,10 +109,10 @@ These are the default **PC keyboard and Xbox-style physical controller labels**.
 
 ## Saves, updating and recording
 
-**Windows 0.6.4 updates:** Companion's **Check for updates** checks the official stable Windows release. A package update keeps your locally built X68000 game and both editions' saves/settings. **Update X68000 game** is separate: runtime changes require a local rebuild, reusing cached inputs and tools when available. Missing inputs may require selecting your game ZIP again. Source checkouts can check/open the release; automatic replacement is for extracted release folders.
+**Windows 0.6.5 updates:** Companion's **Check for updates** checks the official stable Windows release. A package update keeps your locally built X68000 game and both editions' saves/settings. **Update X68000 game** is separate: runtime changes require a local rebuild, reusing cached inputs and tools when available. Missing inputs may require selecting your game ZIP again. Source checkouts can check/open the release; automatic replacement is for extracted release folders.
 
 **Coming from 0.6.0?** That launcher has no updater yet. Close both games and
-Companion, extract the **entire 0.6.4 ZIP over your existing release folder**,
+Companion, extract the **entire 0.6.5 ZIP over your existing release folder**,
 and replace the packaged files. Keep **local/** and **local-x68000/**; the ZIP
 contains neither folder. Open Companion, choose **Update X68000 game → Update
 game** once for the opening fixes, then play. Future package updates use

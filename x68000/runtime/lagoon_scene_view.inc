@@ -51,10 +51,67 @@ static LagoonSceneView lagoon_scene_view(const uint8_t *ram, size_t size) {
     return scene;
 }
 
+/* Text speed. The original text renderer prints one character at a time:
+ * each character is a loop of "bsr $5F76 (wait for VSync) / jsr $ACA6 / tst.b
+ * $163B2" until the glyph is done. Dialogue pages print through the loops at
+ * $A93A and $A994; the expedition build's dialogue_glyph_wait hook at $A896
+ * (lagoon_qol.py) is a third. The end-of-page wait for a confirm runs its own
+ * loop at $A6FA and is never accelerated, nor is anything else (choices,
+ * menus, battles, the opening). While a page prints, holding Jump runs the
+ * game at fast-forward speed (sound paused, as for doors). Jump stays hidden
+ * from the game until it is released, so text is never skipped or confirmed:
+ * every page still needs a new press. Only the host's pacing changes; guest
+ * state and timing never do. */
+int lagoon_load_text_speed(void);
+static int lagoon_text_speed = 1;          /* 0 Normal, 1 Hold Jump */
+static bool lagoon_text_hold;
+
+static bool lagoon_text_printing(void) {
+    if (!core.get_cpu) return false;
+    const uint8_t *ram = core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    const size_t size = core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    if (!ram || size <= LAGOON_BASE + 0x16172 || lagoon_byte(ram, 0x4d2f) != 1 ||
+        !lagoon_scene_view(ram, size).area) return false;
+    /* The pinned English program: bsr.w $5F76 at both page loops. */
+    if (lagoon_word(ram, 0xa93a) != 0x6100 || lagoon_word(ram, 0xa93c) != 0xb63a ||
+        lagoon_word(ram, 0xa994) != 0x6100 || lagoon_word(ram, 0xa996) != 0xb5e0) return false;
+    const bool hooked = lagoon_word(ram, 0xa896) == 0x4eb9;
+    uint32_t regs[18];
+    core.get_cpu(regs);
+    const uint32_t sp = regs[17];
+    if ((sp & 1u) || sp + 128 > size) return false;
+    for (uint32_t offset = 0; offset < 128; offset += 2) {
+        const uint32_t caller = lagoon_stack_long(ram, sp + offset);
+        if (caller == LAGOON_BASE + 0xa93e || caller == LAGOON_BASE + 0xa998 ||
+            (hooked && caller == LAGOON_BASE + 0xa89c)) return true;
+    }
+    return false;
+}
+
+static uint64_t lagoon_test_jump_from, lagoon_test_jump_to;   /* preview qualification only */
+
+static uint16_t lagoon_text_speed_input(uint16_t pad) {
+    const uint16_t jump = (uint16_t)(1u << X_B);
+    if (input_frame >= lagoon_test_jump_from && input_frame < lagoon_test_jump_to) pad |= jump;
+    if (!(pad & jump)) lagoon_text_hold = false;
+    else if (lagoon_text_speed == 1 && !lagoon_text_hold && lagoon_text_printing()) lagoon_text_hold = true;
+    return lagoon_text_hold ? (uint16_t)(pad & ~jump) : pad;
+}
+
+static bool lagoon_text_fast(void) {
+    /* A glyph's own drawing steps briefly leave the print loop on the stack;
+     * bridge those few frames so sound pauses once per page, not per letter. */
+    static uint64_t last_printed;
+    if (!lagoon_text_hold) return false;
+    if (lagoon_text_printing()) last_printed = input_frame ? input_frame : 1;
+    return last_printed && input_frame >= last_printed && input_frame - last_printed <= 6;
+}
+
 static bool lagoon_game_fast_forward(void) {
     if (lagoon_boot_fast_forward()) return true;
     if (!input_focus || player_blocked() || lagoon_chart.open) return false;
     if (lagoon_door_waiting()) return true;
+    if (lagoon_text_fast()) return true;
     const uint8_t *ram = core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
     const size_t size = core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
     /* Let disk reads and decompression finish at host speed while the guest's
