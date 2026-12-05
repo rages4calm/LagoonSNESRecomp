@@ -7,7 +7,7 @@ from pathlib import Path
 
 RUNTIME = (
     "lagoon_atlas.inc", "lagoon_boot.inc", "lagoon_controls.inc", "lagoon_door.inc",
-    "lagoon_exploration.inc", "lagoon_extended_actors.inc", "lagoon_journal.inc",
+    "lagoon_exploration.inc", "lagoon_extended_actors.inc", "lagoon_guest_fixes.inc", "lagoon_guidance.inc", "lagoon_journal.inc",
     "lagoon_scene_view.inc", "lagoon_view_state.inc", "lagoon_wide.inc", "lagoon_world_layers.inc",
 )
 TOOLS = (
