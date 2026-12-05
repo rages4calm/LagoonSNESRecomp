@@ -70,21 +70,21 @@ static bool lagoon_text_printing(void) {
     if (!core.get_cpu) return false;
     const uint8_t *ram = core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
     const size_t size = core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
-    if (!ram || size <= LAGOON_BASE + 0x16172 || lagoon_byte(ram, 0x4d2f) != 1 ||
-        !lagoon_scene_view(ram, size).area) return false;
-    /* The pinned English program: bsr.w $5F76 at both page loops. */
-    if (lagoon_word(ram, 0xa93a) != 0x6100 || lagoon_word(ram, 0xa93c) != 0xb63a ||
-        lagoon_word(ram, 0xa994) != 0x6100 || lagoon_word(ram, 0xa996) != 0xb5e0) return false;
-    const bool hooked = lagoon_word(ram, 0xa896) == 0x4eb9;
+    /* Gameplay scenes only: the title and opening keep their own pacing. */
+    if (!ram || size <= LAGOON_BASE + 0x16172 || !lagoon_scene_view(ram, size).area) return false;
+    /* Every delayed letter in the game, whatever script or window prints it
+     * (talks, entry-triggered events, portrait and plain boxes), is drawn by
+     * $A80C, which waits for it at $A836: bsr.b $A868. Its return address on
+     * the stack therefore means "a page is printing". Nothing else calls
+     * $A868, and the page-end key wait runs outside it. */
+    if (lagoon_word(ram, 0xa832) != 0x6100 || lagoon_word(ram, 0xa834) != 0x01be ||
+        lagoon_word(ram, 0xa836) != 0x6130) return false;
     uint32_t regs[18];
     core.get_cpu(regs);
     const uint32_t sp = regs[17];
-    if ((sp & 1u) || sp + 128 > size) return false;
-    for (uint32_t offset = 0; offset < 128; offset += 2) {
-        const uint32_t caller = lagoon_stack_long(ram, sp + offset);
-        if (caller == LAGOON_BASE + 0xa93e || caller == LAGOON_BASE + 0xa998 ||
-            (hooked && caller == LAGOON_BASE + 0xa89c)) return true;
-    }
+    if ((sp & 1u) || sp + 256 > size) return false;
+    for (uint32_t offset = 0; offset < 256; offset += 2)
+        if (lagoon_stack_long(ram, sp + offset) == LAGOON_BASE + 0xa838) return true;
     return false;
 }
 

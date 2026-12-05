@@ -4,6 +4,14 @@ Windows Companion releases. Earlier versions are described in their
 [GitHub release notes](https://github.com/rages4calm/LagoonSNESRecomp/releases).
 The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
 
+## Unreleased
+
+- **X68000 text speed works on every text box.** Holding Jump now also speeds
+  up plain text-box scenes such as Nasir's family at the bakery and the church,
+  not only portrait conversations. The title and opening keep their own pace.
+- **X68000 setup waits for a busy tools folder** for up to two minutes, with a
+  message, instead of failing when another setup or a virus scan holds it.
+
 ## 0.6.6 — X68000 doorways, Minimum damage, EXP/gold cheat, boss hints
 
 Everything in this release is for the **X68000 Enhanced** edition. After

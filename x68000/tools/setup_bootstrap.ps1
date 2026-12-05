@@ -20,7 +20,22 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     New-Item -ItemType Directory -Path (Split-Path $runtimeRoot -Parent) -Force | Out-Null
-    $runtimeLock = [IO.File]::Open((Join-Path (Split-Path $runtimeRoot -Parent) 'python-setup.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    # Another setup, or a virus scanner briefly opening the file, can hold the
+    # lock. Wait up to two minutes rather than failing on the first refusal.
+    $lockPath = Join-Path (Split-Path $runtimeRoot -Parent) 'python-setup.lock'
+    $lockDeadline = (Get-Date).AddMinutes(2)
+    $lockNoticed = $false
+    while (!$runtimeLock) {
+        try {
+            $runtimeLock = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        } catch {
+            $reason = $_.Exception; if ($reason.InnerException) { $reason = $reason.InnerException }
+            if (!($reason -is [IO.IOException] -or $reason -is [UnauthorizedAccessException])) { throw }
+            if ((Get-Date) -gt $lockDeadline) { throw 'Another X68000 setup or update is still using the portable setup tools. Close it (or wait for it to finish), then try again.' }
+            if (!$lockNoticed) { Write-Output 'Waiting for another X68000 setup or update to finish using the portable setup tools...'; $lockNoticed = $true }
+            Start-Sleep -Milliseconds 500
+        }
+    }
     if (!(Test-Path -LiteralPath $archive) -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
         Write-Output 'Downloading the portable setup runtime (12 MB). Python will not be installed on your computer.'
         $pending = $archive + '.' + [Guid]::NewGuid().ToString('N') + '.download'
