@@ -4,7 +4,11 @@ Windows Companion releases. Earlier versions are described in their
 [GitHub release notes](https://github.com/rages4calm/LagoonSNESRecomp/releases).
 The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
 
-## Unreleased
+## 0.6.7 — X68000 fixes apply on every boot, Instant text, text speed everywhere
+
+Everything in this release is for the **X68000 Enhanced** edition. After
+updating, press **Update X68000 game** once in Companion. Saves, settings and
+quick states are kept. The SNES engine is unchanged (label 0.5.3).
 
 - **X68000 text speed works on every text box.** Holding Jump now also speeds
   up plain text-box scenes such as Nasir's family at the bakery and the church,
@@ -12,11 +16,12 @@ The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
 - **Instant text** (Companion's X68000 Gameplay page, Text speed): each page
   appears at once. Pages still wait for your press, and deliberate pauses in a
   scene are kept.
-- **X68000 gameplay fixes now apply from a fresh start.** On some boots the
-  runtime patched the game before it had finished loading. The sword code was
-  then damaged and the door-step fix, Minimum damage and the EXP/gold cheat
-  stayed off. The runtime now waits until loading is done and repairs that
-  damage in a running game. Press **Update X68000 game** once.
+- **0.6.6 fixes now apply on every boot.** On some boots 0.6.6 patched the
+  game before it had finished loading. Ordinary enemies then could not be hurt
+  by the sword, and Minimum damage, the door step and the EXP/gold cheat
+  silently stayed off, so a weak sword did nothing to Samson. The runtime now
+  waits until loading is done and repairs that damage in a running game.
+  Press **Update X68000 game** once.
 - **X68000 setup waits for a busy tools folder** for up to two minutes, with a
   message, instead of failing when another setup or a virus scan holds it.
 
