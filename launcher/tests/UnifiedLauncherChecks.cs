@@ -15,8 +15,8 @@ internal static class UnifiedLauncherChecks
             snes.Profiles[0].EditionId == x68Profile.EditionId)
             throw new Exception("The one X68000 edition must retain existing Expedition data and remain separate from SNES.");
         if (X68000Adapter.LegacySaveSources.Count != 4 || x68.Definition.Options.Any(option => option.Section is not ("Display" or "Gameplay")) ||
-            x68.Definition.Options.Count(option => option.Section == "Gameplay") != 1)
-            throw new Exception("Earlier releases are save import sources. The launcher exposes display settings and text speed only.");
+            x68.Definition.Options.Count(option => option.Section == "Gameplay") != 3)
+            throw new Exception("Earlier releases are save import sources. The launcher exposes display settings, text speed, minimum damage and the EXP/gold cheat only.");
         Directory.CreateDirectory(x68.ProfileDirectory(x68Profile));
         var storedSettings = Path.Combine(x68.ProfileDirectory(x68Profile), "settings.json");
         var originalStore = new JsonSettingsStore(storedSettings);
@@ -106,6 +106,11 @@ internal static class UnifiedLauncherChecks
             throw new Exception("The original-view runtime revision did not select Atlas.");
         Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.2", presentation_version = 3 });
         RefuseLaunch("An unmatched 0.6.2 presentation was admitted.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.3", presentation_version = 5 });
+        if (x68.BuildLaunchPlan(x68Profile, x68Values, false).Executable != atlas)
+            throw new Exception("The door-step/minimum-damage runtime revision did not select Atlas.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.3", presentation_version = 4 });
+        RefuseLaunch("An unmatched 0.6.3 presentation was admitted.");
         Receipt(atlasReceipt, atlasNote);
         Receipt(baseReceipt, receipt with { exp_rate = 1 });
         RefuseLaunch("A different EXP preset admitted.");
@@ -166,6 +171,23 @@ internal static class UnifiedLauncherChecks
         applied = x68.ReadSettings(x68Profile);
         if (applied.Values["x68.textspeed"].GetString() != "1" || !File.ReadAllText(prefsPath).Contains("text_speed = 1"))
             throw new Exception("Hold Jump text speed could not be restored.");
+        if (applied.Values["x68.mindamage"].GetString() != "0" || applied.Values["x68.rewards"].GetString() != "2")
+            throw new Exception("Minimum damage or the EXP/gold cheat did not default to the Enhanced edition's own rules.");
+        applied.Values["x68.mindamage"] = OptionValue.From("1");
+        applied.Values["x68.rewards"] = OptionValue.From("8");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        var cheats = File.ReadAllText(prefsPath);
+        if (applied.Values["x68.mindamage"].GetString() != "1" || applied.Values["x68.rewards"].GetString() != "8" ||
+            !cheats.Contains("min_damage = 1") || !cheats.Contains("reward_rate = 8") || applied.Values["x68.textspeed"].GetString() != "1")
+            throw new Exception("Minimum damage and the EXP/gold cheat were not stored in the game's own options section.");
+        applied.Values["x68.mindamage"] = OptionValue.From("0");
+        applied.Values["x68.rewards"] = OptionValue.From("2");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        cheats = File.ReadAllText(prefsPath);
+        if (!cheats.Contains("min_damage = 0") || !cheats.Contains("reward_rate = 2"))
+            throw new Exception("Minimum damage and the EXP/gold cheat could not be turned back off.");
 
         var data = Path.Combine(runtime, "datas", "games", "x68-" + identity);
         using (var gameLock = new FileStream(Path.Combine(data, "session.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))

@@ -103,7 +103,7 @@ internal static partial class PackageUpdate
     internal static HttpClient CreateClient()
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, UseDefaultCredentials = false }) { Timeout = TimeSpan.FromMinutes(30) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.5");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon-Companion-Updater/0.6.6");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;

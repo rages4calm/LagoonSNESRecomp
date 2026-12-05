@@ -8,9 +8,10 @@ public sealed class X68000Adapter : JsonGameAdapterBase
     private const string AdventureEdition = "x68000-enhanced-adventure";
     private const string EnhancedDirectory = "retrorecomp-expedition";
     // Every qualified runtime/presentation pair stays playable until the player
-    // chooses Update X68000 game; 0.6.2/4 adds the original 4:3 view.
+    // chooses Update X68000 game; 0.6.2/4 adds the original 4:3 view, 0.6.3/5
+    // the door-step fix, minimum damage and the EXP/gold cheat.
     private static readonly (string Revision, int Presentation)[] QualifiedRuntimes =
-        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4) };
+        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5) };
     private static readonly ProfileDescriptor EnhancedGame =
         new("enhanced-expedition", "X68000 Enhanced", "x68000-enhanced-expedition");
     private static readonly string PlayerName = OperatingSystem.IsWindows() ? "Lagoon - English.exe" : "Lagoon - English";

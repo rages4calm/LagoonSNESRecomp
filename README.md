@@ -69,17 +69,17 @@ Gameplay options are selectable in Companion. Faster menus, Giles first aid and 
 
 ### X68000 Enhanced
 
-This is the original Sharp X68000 game with its own story events and thrust-and-contact combat. Its gameplay improvements are **built in**, rather than split into profiles or toggles.
+This is the original Sharp X68000 game with its own story events and thrust-and-contact combat. Its gameplay improvements are **built in**, with two optional Gameplay settings: Minimum damage and an EXP/gold cheat.
 
 - **English translation**, Start/Enter opening skip, and automatic disk changes with a ready-to-save User Disk.
 - **Expanded 16:9 view with square pixels**, centered camera and live 1x / 1.25x / 1.5x zoom. Expanded scenery and supported actors; the original HUD moves to the bottom in zoomed views. **Original 4:3** is one switch away (Alt+W, in-game Settings or Companion).
 - **The original X68000 sword contact**, with its own artwork, damage rolls and enemy death behavior. Hold the sword ready while moving into enemies.
-- **Faster movement and recovery:** three pixels per walking step, eight extra jump-peak updates and sixteen extra protection updates after ordinary hits.
+- **Faster movement and recovery:** three pixels per walking step (shortened at doorways so exits never stall), eight extra jump-peak updates and sixteen extra protection updates after ordinary hits.
 - **Gentler opening:** 18 HP and 8 base defense; level 2 maximum HP is 21.
-- **2x enemy/boss EXP and gold**, plus 50% stronger damaging magic after defense and resistance.
+- **2x enemy/boss EXP and gold**, plus 50% stronger damaging magic after defense and resistance. Optional **Minimum damage** (every sword hit does at least 1) and **Cheat: EXP and gold** (up to 8x), both off by default.
 - **Quicker dialogue, Items/Equipment and ordinary door waits**; **hold Jump** while a page prints to print it at fast-forward speed, and four unclear lines of the English patch read correctly, including the mayor's letter and 350 gold. Save/Load keeps the original game menu, with disk handling automatic.
 - **Potion-free Giles rescue.** He returns to town through the original event; this version has no Giles escort or SNES-style Thor tablet hunt.
-- **49-map scenery Atlas:** pan, zoom, visited-room browsing, doorway markers, recorded crossings, item help, regional journal, controls and eight offline awards.
+- **49-map scenery Atlas:** pan, zoom, visited-room browsing, doorway markers, recorded crossings, item help, regional journal with boss hints, controls and eight offline awards.
 - **In-game audio/zoom settings and Quit**, with controller navigation. Dialogue quick states preserve the surrounding scenery. Global palette effects cover the expanded view without leaving black margins.
 
 The X68000 edition retains RetroRecomp's X68000 hardware/runtime and compatibility support. The SNES edition's native-CPU claim does not apply to the X68000 build. [X68000 controls and saves](docs/PLAYING.md#x68000-enhanced).

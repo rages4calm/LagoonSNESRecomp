@@ -129,14 +129,203 @@ static void lagoon_giles_leaves(uint8_t *ram) {
     }
 }
 
+/* 4. Small guest routines: walking into thin trigger bands, the optional
+ * minimum sword damage and the optional EXP/gold multiplier.
+ *
+ * They live in the expedition's extended-reach sword routine, which is
+ * unreachable once fix 2 restores $F33A (244 bytes at $29324). That space is
+ * only reused when it still holds exactly that dead routine or one of these
+ * routines, and only after $F33A is the original. Each hook site is changed
+ * only from its exact original bytes, and put back to them exactly when its
+ * option returns to the default, so default play runs the original code at
+ * every optional site. The disks and LAGOON.X are never changed.
+ *
+ * Walking: the player's actor test ($F308) checks only the single line one
+ * step ahead, and an actor in the way stops the step before the terrain
+ * test that notices exits. With the expedition's three-pixel step (the
+ * original is two) Nassel can stop where the next three pixels touch an
+ * actor although one or two more pixels would reach an exit, e.g. at y=71
+ * below Samson's open door, where he then stalls for good. When the
+ * three-pixel step is blocked, the hook tries two and then one pixel and
+ * walks the first that is free; only when all three are blocked is the
+ * original result used. A wrapper around the player's movement ($11BA2)
+ * puts the step back to three before the frame goes on.
+ *
+ * Minimum damage: the sword does attack - defense ($F062, and $111EE for
+ * multi-part enemies) and a random share of it ($F26E); either result <= 0
+ * was a clink with no damage. With the option on both become 1 and the hit
+ * continues down the normal damage path. Records with a sentinel defense of
+ * $1000 or more (boss forms and parts that are meant to be beaten another
+ * way, and the shared unused record) still clink exactly as before. Magic
+ * keeps its own rules: its zero floor ($F0E2) is also how element immunity
+ * (affinity -128) works, so flooring it would break those immunities.
+ *
+ * Rewards: the program on the disk already carries 2x EXP and gold in the
+ * enemy records (build_retrorecomp.py scale_combat_rewards). With a higher
+ * rate the two award sites ($F214/$F21E after a sword kill, $11292/$1129C
+ * after a magic kill) scale the record's 2x value by rate/2, saturating at
+ * $FFFF as the disk patch does. */
+#define LAGOON_SPARE 0x29324
+#define LAGOON_SPARE_SIZE 0xF4
+
+int lagoon_load_min_damage(void);
+int lagoon_load_reward_rate(void);
+static bool lagoon_min_damage;
+static int lagoon_reward_rate = 2;
+
+enum { LAGOON_R_STEP = 0, LAGOON_R_WRAP = 0x56, LAGOON_R_DAMAGE = 0x78, LAGOON_R_PART = 0x8E,
+       LAGOON_R_FLOOR = 0xA4, LAGOON_R_EXP = 0xB8, LAGOON_R_GOLD = 0xC4, LAGOON_R_SCALE = 0xD0,
+       LAGOON_R_END = 0xE6,
+       LAGOON_R_FLAG = 0xF2 /* guest-written: a smaller step is in use this frame */ };
+
+typedef struct { uint8_t b[LAGOON_SPARE_SIZE]; int n; } lagoon_code;
+
+static void lagoon_w(lagoon_code *c, unsigned word) { c->b[c->n++] = (uint8_t)(word >> 8); c->b[c->n++] = (uint8_t)word; }
+static void lagoon_l(lagoon_code *c, uint32_t value) { lagoon_w(c, value >> 16); lagoon_w(c, value & 0xffff); }
+
+static void lagoon_build_routines(lagoon_code *c, int rate) {
+    const uint32_t base = LAGOON_BASE;
+    c->n = 0;
+    memset(c->b, 0, sizeof c->b);
+    const uint32_t f308 = base + 0xf308, flag = base + LAGOON_SPARE + LAGOON_R_FLAG;
+    /* step: the original test; if blocked at step 3, try 2 and then 1. */
+    lagoon_w(c, 0x4eb9); lagoon_l(c, f308);                      /* jsr actor test */
+    lagoon_w(c, 0xb2fc); lagoon_w(c, 0x0000); lagoon_w(c, 0x6736); /* cmpa.w #0,a1; beq.s result */
+    lagoon_w(c, 0x0c28); lagoon_w(c, 0x0003); lagoon_w(c, 0x000d); /* cmpi.b #3,13(a0) */
+    lagoon_w(c, 0x662e); lagoon_w(c, 0x2f09);                     /* bne.s result; save a1 */
+    for (int step = 2; step >= 1; --step) {
+        lagoon_w(c, 0x117c); lagoon_w(c, (unsigned)step); lagoon_w(c, 0x000d); /* move.b #step,13(a0) */
+        lagoon_w(c, 0x4eb9); lagoon_l(c, f308);
+        lagoon_w(c, 0xb2fc); lagoon_w(c, 0x0000);
+        lagoon_w(c, step == 2 ? 0x6720 : 0x670e);                 /* beq.s smaller */
+    }
+    lagoon_w(c, 0x117c); lagoon_w(c, 0x0003); lagoon_w(c, 0x000d); /* all blocked: step 3 */
+    lagoon_w(c, 0x225f);                                          /* original result */
+    lagoon_w(c, 0xb2fc); lagoon_w(c, 0x0000); lagoon_w(c, 0x4e75); /* result: cmpa.w #0,a1; rts */
+    lagoon_w(c, 0x588f); lagoon_w(c, 0x50f9); lagoon_l(c, flag);  /* smaller: drop a1; st flag */
+    lagoon_w(c, 0xb2fc); lagoon_w(c, 0x0000); lagoon_w(c, 0x4e75);
+    /* wrap: the player's movement, then step 3 again if a smaller one was used. */
+    lagoon_w(c, 0x2f00); lagoon_w(c, 0x4eb9); lagoon_l(c, base + 0x11bc8); /* save d0; movement */
+    lagoon_w(c, 0x4a39); lagoon_l(c, flag); lagoon_w(c, 0x670e);  /* tst.b flag; beq.s done */
+    lagoon_w(c, 0x13fc); lagoon_w(c, 0x0003); lagoon_l(c, base + 0x402e + 13); /* player step = 3 */
+    lagoon_w(c, 0x4239); lagoon_l(c, flag);                       /* clr.b flag */
+    lagoon_w(c, 0x201f); lagoon_w(c, 0x4e75);                     /* done: restore d0; rts */
+    /* damage / part damage: attack - defense; a sentinel defense keeps the
+     * clink (returns 0); otherwise at least 1, then the random share, at
+     * least 1. The caller's original ble/bra test the returned flags. */
+    for (int part = 0; part < 2; ++part) {
+        lagoon_w(c, 0x3039); lagoon_l(c, base + 0x4d08);          /* move.w attack,d0 */
+        lagoon_w(c, part ? 0x906a : 0x906b); lagoon_w(c, part ? 0x0006 : 0x0010); /* sub.w defense,d0 */
+        lagoon_w(c, part ? 0x6e0c : 0x6e22);                      /* bgt.s roll */
+        lagoon_w(c, part ? 0x0c6a : 0x0c6b); lagoon_w(c, 0x1000); lagoon_w(c, part ? 0x0006 : 0x0010);
+        lagoon_w(c, part ? 0x6412 : 0x6428);                      /* bcc.s zero (sentinel) */
+        lagoon_w(c, part ? 0x4e71 : 0x6016);                      /* bra.s one / fall through */
+    }
+    lagoon_w(c, 0x7001);                                          /* one: moveq #1,d0 */
+    lagoon_w(c, 0x4eb9); lagoon_l(c, base + 0xf26e);              /* roll: random share */
+    lagoon_w(c, 0x4a40); lagoon_w(c, 0x6e02); lagoon_w(c, 0x7001); lagoon_w(c, 0x4e75);
+    lagoon_w(c, 0x7000); lagoon_w(c, 0x4e75);                     /* zero: moveq #0,d0; rts */
+    /* EXP / gold: record value (already 2x) * rate / 2, saturated at $FFFF. */
+    lagoon_w(c, 0x302b); lagoon_w(c, 0x0012); lagoon_w(c, 0x6112); /* move.w 18(a3),d0; bsr.s scale */
+    lagoon_w(c, 0x4ef9); lagoon_l(c, base + 0x1120);              /* original EXP award */
+    lagoon_w(c, 0x302b); lagoon_w(c, 0x0014); lagoon_w(c, 0x6106); /* move.w 20(a3),d0; bsr.s scale */
+    lagoon_w(c, 0x4ef9); lagoon_l(c, base + 0x10e6);              /* original gold award */
+    lagoon_w(c, 0xc0fc); lagoon_w(c, (unsigned)rate);             /* scale: mulu.w #rate,d0 */
+    lagoon_w(c, 0xe288);                                          /* lsr.l #1,d0 */
+    lagoon_w(c, 0xb0bc); lagoon_l(c, 0xffff);                     /* cmp.l #$FFFF,d0 */
+    lagoon_w(c, 0x6306);                                          /* bls.s done */
+    lagoon_w(c, 0x203c); lagoon_l(c, 0xffff);                     /* move.l #$FFFF,d0 */
+    lagoon_w(c, 0x4e75);
+}
+
+static bool lagoon_ram_equal(const uint8_t *ram, int offset, const uint8_t *bytes, int n) {
+    for (int i = 0; i < n; ++i)
+        if (lagoon_byte(ram, offset + i) != bytes[i]) return false;
+    return true;
+}
+
+static void lagoon_ram_write(uint8_t *ram, int offset, const uint8_t *bytes, int n) {
+    for (int i = 0; i < n; ++i)
+        ram[(LAGOON_BASE + offset + i) ^ 1] = bytes[i]; /* host word order */
+}
+
+/* Hook site: switch between its exact original bytes and the hook. */
+static void lagoon_hook_site(uint8_t *ram, int site, const lagoon_code *original, const lagoon_code *hook, bool on) {
+    const lagoon_code *from = on ? original : hook, *to = on ? hook : original;
+    if (lagoon_ram_equal(ram, site, from->b, from->n)) lagoon_ram_write(ram, site, to->b, to->n);
+}
+
+static void lagoon_guest_routines(uint8_t *ram) {
+    static const uint8_t dead[] = {0x4a, 0x40, 0x66, 0x00, 0x00, 0xea, 0x0c, 0x29, 0x00, 0x04, 0x00, 0x07,
+                                   0x66, 0x00, 0x00, 0xda, 0x0c, 0x28, 0x00, 0x02, 0x00, 0x0e, 0x66, 0x00, 0x00, 0xd0};
+    static const uint8_t sword_original[] = {0x4a, 0x40, 0x66, 0x00, 0xfc, 0xa2};
+    const uint32_t base = LAGOON_BASE;
+    /* The relocated "lea $402E.l,a1" at $F31E proves where the program sits. */
+    if (!lagoon_ram_equal(ram, LAGOON_SWORD_SITE, sword_original, 6) ||
+        lagoon_word(ram, 0xf31e) != 0x43f9 ||
+        (((uint32_t)lagoon_word(ram, 0xf320) << 16) | lagoon_word(ram, 0xf322)) != base + 0x402e ||
+        lagoon_word(ram, LAGOON_SPARE + LAGOON_SPARE_SIZE) != 0xb3fc) /* hit_player follows */
+        return;
+    lagoon_code code;
+    int rate = SDL_clamp(lagoon_reward_rate, 2, 8);
+    lagoon_build_routines(&code, rate);
+    if (!lagoon_ram_equal(ram, LAGOON_SPARE, code.b, LAGOON_R_END)) {
+        bool ours = false;
+        for (int r = 2; r <= 8 && !ours; ++r) {
+            lagoon_code other;
+            lagoon_build_routines(&other, r);
+            ours = lagoon_ram_equal(ram, LAGOON_SPARE, other.b, LAGOON_R_END);
+        }
+        if (!ours && !lagoon_ram_equal(ram, LAGOON_SPARE, dead, sizeof dead)) return;
+        lagoon_ram_write(ram, LAGOON_SPARE, code.b, ours ? LAGOON_R_END : LAGOON_SPARE_SIZE);
+    }
+    lagoon_code o, h;
+    /* Walking, always on. First the wrapper (move.l d0,-(sp); bsr.b $11BC8;
+     * move.l (sp)+,d0; rts at $11BA2), then, only once it is in place, the
+     * step test (bsr.w $F308; cmpa.w #0,a1 at $11BF0). */
+    o.n = h.n = 0;
+    lagoon_w(&o, 0x2f00); lagoon_w(&o, 0x6122); lagoon_w(&o, 0x201f); lagoon_w(&o, 0x4e75);
+    lagoon_w(&h, 0x4ef9); lagoon_l(&h, base + LAGOON_SPARE + LAGOON_R_WRAP); lagoon_w(&h, 0x4e71);
+    lagoon_hook_site(ram, 0x11ba2, &o, &h, true);
+    if (lagoon_ram_equal(ram, 0x11ba2, h.b, h.n)) {
+        o.n = h.n = 0;
+        lagoon_w(&o, 0x6100); lagoon_w(&o, 0xd716); lagoon_w(&o, 0xb2fc); lagoon_w(&o, 0x0000);
+        lagoon_w(&h, 0x4eb9); lagoon_l(&h, base + LAGOON_SPARE + LAGOON_R_STEP); lagoon_w(&h, 0x4e71);
+        lagoon_hook_site(ram, 0x11bf0, &o, &h, true);
+    }
+    /* Damage: move.w $4D08.l,d0; sub.w defense,d0 -> jsr routine; then
+     * ble.s to the original clink, else bra.s to the original hit. */
+    static const struct { int site; uint32_t defense, branches; int routine; } damage[] = {
+        {0xf062, 0x906b0010, 0x6f18600a, LAGOON_R_DAMAGE}, {0x111ee, 0x906a0006, 0x6f126006, LAGOON_R_PART}};
+    for (int i = 0; i < 2; ++i) {
+        o.n = h.n = 0;
+        lagoon_w(&o, 0x3039); lagoon_l(&o, base + 0x4d08); lagoon_l(&o, damage[i].defense);
+        lagoon_w(&h, 0x4eb9); lagoon_l(&h, base + LAGOON_SPARE + damage[i].routine); lagoon_l(&h, damage[i].branches);
+        lagoon_hook_site(ram, damage[i].site, &o, &h, lagoon_min_damage);
+    }
+    /* Rewards: move.w 18/20(a3),d0; jsr award -> jsr routine; nop; nop. */
+    static const struct { int site, field, award, routine; } reward[] = {
+        {0xf214, 0x12, 0x1120, LAGOON_R_EXP}, {0xf21e, 0x14, 0x10e6, LAGOON_R_GOLD},
+        {0x11292, 0x12, 0x1120, LAGOON_R_EXP}, {0x1129c, 0x14, 0x10e6, LAGOON_R_GOLD}};
+    for (int i = 0; i < 4; ++i) {
+        o.n = h.n = 0;
+        lagoon_w(&o, 0x302b); lagoon_w(&o, (unsigned)reward[i].field);
+        lagoon_w(&o, 0x4eb9); lagoon_l(&o, base + reward[i].award);
+        lagoon_w(&h, 0x4eb9); lagoon_l(&h, base + LAGOON_SPARE + reward[i].routine);
+        lagoon_w(&h, 0x4e71); lagoon_w(&h, 0x4e71);
+        lagoon_hook_site(ram, reward[i].site, &o, &h, rate != 2);
+    }
+}
+
 static void lagoon_guest_fixes(void) {
     if (lagoon_guest_fixes_off || (input_frame & 7)) return; /* Scripts load over several frames. */
     uint8_t *ram = (uint8_t *)core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-    if (!ram || core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM) < LAGOON_BASE + LAGOON_TEXT_WINDOW) return;
+    if (!ram || core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM) < LAGOON_BASE + LAGOON_SPARE + LAGOON_SPARE_SIZE) return;
     /* Only the loaded game program, never the logo/prologue loaders. */
     if (lagoon_word(ram, 0) != 0x6100 || lagoon_word(ram, 2) != 0x5efe ||
         lagoon_word(ram, 4) != 0x6100 || lagoon_word(ram, 6) != 0x5bd4) return;
     lagoon_original_sword(ram);
     lagoon_fix_text(ram);
     lagoon_giles_leaves(ram);
+    lagoon_guest_routines(ram);
 }

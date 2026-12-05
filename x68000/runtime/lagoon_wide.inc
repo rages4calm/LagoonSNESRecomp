@@ -106,6 +106,8 @@ static void lagoon_frame_start(void *window, void *renderer) {
         lagoon_zoom_mode = lagoon_load_zoom();
         lagoon_original_view = !lagoon_load_widescreen();
         lagoon_text_speed = lagoon_load_text_speed();
+        lagoon_min_damage = lagoon_load_min_damage();
+        lagoon_reward_rate = lagoon_load_reward_rate();
     }
     /* A saved window is the player's preference. Never replace it, and do
      * not change an existing fullscreen setting while improving defaults. */

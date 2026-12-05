@@ -28,6 +28,19 @@ internal static class X68000Preferences
             "Games set up before Companion 0.6.5 need Update X68000 game once.",
             Choices: new[] { new ChoiceItem("1", "Hold Jump to speed up"), new ChoiceItem("0", "Normal") }),
             "X68000.Options", "text_speed"),
+        new(new("x68.mindamage", "Gameplay", "Minimum damage", OptionKind.Choice, OptionValue.From("0"),
+            "On: every sword hit does at least 1 damage, as in the SNES edition, so a strong enemy can always " +
+            "be worn down. Off keeps the original X68000 rule: a hit weaker than the enemy's defense does nothing. Magic and enemies meant to be beaten another way are unchanged. " +
+            "Games set up before Companion 0.6.6 need Update X68000 game once.",
+            Choices: new[] { new ChoiceItem("0", "Off · original"), new ChoiceItem("1", "On · at least 1") }),
+            "X68000.Options", "min_damage"),
+        new(new("x68.rewards", "Gameplay", "Cheat: EXP and gold", OptionKind.Choice, OptionValue.From("2"),
+            "A cheat. Multiplies the EXP and gold each defeated enemy gives, compared with the original game. " +
+            "The Enhanced edition already gives 2x. Saves and quick states are unaffected. " +
+            "Games set up before Companion 0.6.6 need Update X68000 game once.",
+            Choices: Enumerable.Range(2, 7).Select(rate => new ChoiceItem(rate.ToString(),
+                rate == 2 ? "2x · Enhanced default" : rate + "x")).ToArray()),
+            "X68000.Options", "reward_rate"),
     };
 
     internal static IEnumerable<OptionDefinition> Options => Fields.Select(setting => setting.Option);

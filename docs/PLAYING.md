@@ -455,6 +455,22 @@ protection updates. Damaging magic is 50% stronger after defense/resistance;
 enemy/boss EXP and gold are **2x**. New games start with **18 HP / 8 base defense**;
 level 2 maximum HP is 21. Items, Equipment, dialogue and ordinary door waits are quicker.
 
+**Doorways:** when a three-pixel step would stop just short of a door or exit,
+Nassel takes a 2- or 1-pixel step instead, so he always reaches it (for example
+the exit from Samson's chamber). Walking speed is otherwise unchanged.
+
+**Minimum damage** (Companion's X68000 Gameplay page, **Off** by default): a
+sword hit that the original rules would roll to 0 does 1 damage instead, so a
+weak sword can still wear a boss down slowly. Magic keeps its original damage
+(an element a monster is immune to still does nothing), and enemies that the
+game makes immune to the sword still turn it aside.
+
+**Cheat: EXP and gold** (same page): multiplies enemy and boss EXP and gold by
+2x (the Enhanced default) up to 8x. Totals stop at the game's maximum of 65535
+instead of wrapping, and levels follow the game's own EXP table. Both settings
+apply when the game starts; games set up before Companion 0.6.6 need
+**Update X68000 game** once.
+
 **Text speed:** hold **Jump** while a page of dialogue is printing and the page
 prints at fast-forward speed; sound pauses until it is printed. Text is never
 skipped or confirmed for you: Jump stays hidden from the game until you release
@@ -468,7 +484,9 @@ the mayor now says his letter to Prince Philips comes with gold to buy a
 sword, armor and shield (the script gives 350 gold); the stray "Mark" in
 Voloh's three-castles line, "Altand" in the gnome village and "ascend the
 into the heavens" in the gnome cave are fixed. The Atlas Journal page has
-notes for every area of the game, taken from what its characters say.
+notes for every area of the game, taken from what its characters say, and a
+hint for each boss region: what to do next and the sword and level that work
+(Samson: Short sword from level 7, 8 is faster).
 
 **Smooth scrolling:** the X68000 draws 61.46 frames a second. The game now
 defaults to **Sync to display: Locked** (F1 menu), which shows each frame on a

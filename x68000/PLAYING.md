@@ -49,6 +49,11 @@ modes. [Complete controls and saves](../docs/PLAYING.md#x68000-enhanced).
   weapon and move to attack.
 - Three-pixel walking steps, eight extra jump-peak updates and sixteen extra
   ordinary-hit protection updates; stronger damaging magic and 2x EXP/gold.
+  A step that would stop short of a doorway shortens to 2 or 1 pixel, so
+  doors such as Samson's chamber exit never stall.
+- Optional **Minimum damage** (Companion, off by default): a sword hit always
+  does at least 1 damage. Magic and enemies meant to be beaten another way are
+  unchanged. Optional **Cheat: EXP and gold** raises the 2x rate up to 8x.
 - 18 starting HP and eight base defense; faster menus, dialogue and door waits.
 - Hold Jump while a page of dialogue prints to print it at fast-forward speed
   (sound pauses meanwhile). Nothing is skipped: release Jump and press it again
@@ -57,7 +62,7 @@ modes. [Complete controls and saves](../docs/PLAYING.md#x68000-enhanced).
   mayor's letter and 350 gold (buy a sword, armor and shield), Voloh's three
   castles, Atland's name in the gnome village and the Tempest Staff line.
 - Potion-free Giles rescue, automatic disk changes and a ready-to-save User Disk.
-- A 49-map scenery Atlas with notes for every area, regional journal, item help, eight offline awards,
+- A 49-map scenery Atlas with notes for every area, boss hints (suggested sword and level), regional journal, item help, eight offline awards,
   controller navigation, live audio/zoom settings and a confirmed Quit action.
 
 Gameplay changes are built in. Giles returns to town through the original event;
