@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.11 — December 5, 2026
+
+- Fix **Update X68000 game** instantly closing when the installed game is current.
+  Manually opened updater windows now retain a readable completion status and
+  log until you close them. Automatic startup/update completion still returns
+  to Companion after success; failed and cancelled builds keep their result visible.
+- Added a hidden-desktop regression check that reproduces the premature close,
+  then verifies the actual launcher button, readable status and automatic return.
+- Launcher-only hotfix. X68000 runtime remains 0.6.7; SNES remains 0.5.3.
+  No game rebuild, game-file replacement, save or RecompLauncher manifest changes.
+
 ## 0.6.10 — December 5, 2026
 
 - **One update flow:** Companion restarts after a package update and automatically

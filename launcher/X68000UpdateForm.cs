@@ -1,25 +1,28 @@
 internal sealed class X68000UpdateForm : Form
 {
     internal bool AutoStart { get; set; }
+    internal bool CloseWhenComplete { get; set; }
     internal bool VisualCheck { get; set; }
     protected override bool ShowWithoutActivation => VisualCheck || base.ShowWithoutActivation;
     private readonly X68000Adapter adapter;
     private readonly TextBox log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
     private readonly Button update = new() { Text = "Update game", AutoSize = true };
+    private readonly Label status = new() { Dock = DockStyle.Top, Height = 105 };
+    private readonly Button close = new() { Text = "Close", AutoSize = true };
     private readonly CancellationTokenSource cancellation = new();
     private bool busy;
+    private bool completed;
     internal X68000UpdateForm(X68000Adapter adapter)
     {
         this.adapter = adapter;
         Text = "Update X68000 game"; ClientSize = new Size(650, 420); Padding = new Padding(20); Font = new Font("Segoe UI", 10);
         StartPosition = FormStartPosition.CenterParent;
         var state = X68000UpdateState.Read(adapter.ProjectRoot);
-        var title = new Label { Dock = DockStyle.Top, Height = 105, Text = state.Summary +
-            $"\nIncluded game update: {state.IncludedVersion}\nFinishing your Lagoon update. Cached inputs are reused; saves and settings stay in place.\nClose both games first. You can close this window to update later." };
+        status.Text = state.Summary +
+            $"\nIncluded game update: {state.IncludedVersion}\nCached inputs are reused; saves and settings stay in place.\nClose both games before updating. You can close this window to update later.";
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44 };
-        var close = new Button { Text = "Close", AutoSize = true };
         close.Click += (_, _) => { if (busy) cancellation.Cancel(); else Close(); };
-        buttons.Controls.AddRange(new Control[] { update, close }); Controls.Add(log); Controls.Add(title); Controls.Add(buttons);
+        buttons.Controls.AddRange(new Control[] { update, close }); Controls.Add(log); Controls.Add(status); Controls.Add(buttons);
         update.Click += async (_, _) => await Run();
         Shown += async (_, _) => { if (AutoStart && !VisualCheck) await Run(); };
         FormClosing += (_, e) => { if (busy) { cancellation.Cancel(); e.Cancel = true; } };
@@ -50,8 +53,16 @@ internal sealed class X68000UpdateForm : Form
         }
         catch (OperationCanceledException) { log.AppendText("Update cancelled.\r\n"); }
         catch (Exception error) { log.AppendText(error.Message + "\r\n"); }
-        finally { busy = false; if (!IsDisposed) update.Enabled = !cancellation.IsCancellationRequested; }
+        finally { busy = false; if (!IsDisposed) update.Enabled = !completed && !cancellation.IsCancellationRequested; }
     }
-    private void Complete() { if (AutoStart) { busy = false; DialogResult = DialogResult.OK; Close(); } }
+    private void Complete()
+    {
+        completed = true; busy = false;
+        if (CloseWhenComplete) { DialogResult = DialogResult.OK; Close(); return; }
+        var state = X68000UpdateState.Read(adapter.ProjectRoot);
+        Text = "X68000 game is up to date";
+        status.Text = state.Summary + $"\nIncluded game update: {state.IncludedVersion}\nAll included X68000 game fixes are installed.\nYour saves and settings are unchanged.";
+        update.Text = "Up to date"; update.Enabled = false; close.Focus();
+    }
     protected override void Dispose(bool disposing) { if (disposing) cancellation.Dispose(); base.Dispose(disposing); }
 }

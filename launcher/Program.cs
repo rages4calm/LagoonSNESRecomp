@@ -39,6 +39,11 @@ internal static class Program
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
             }
+            if (args.Length == 3 && args[0] == "--check-game-updater")
+            {
+                GameUpdateDialogChecks.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
+                return 0;
+            }
             if (args.Length == 3 && args[0] == "--smoke-editions")
             {
                 EditionVisualChecks.Capture(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
@@ -93,7 +98,7 @@ internal static class Program
         catch (Exception error)
         {
             Console.Error.WriteLine(error.Message);
-            if (!args.Contains("--import-rom") && !args.Contains("--smoke-test") && !(args.Contains("--x68000-setup") && args.Contains("--inputs")))
+            if (!args.Contains("--import-rom") && !args.Contains("--smoke-test") && !args.Contains("--check-game-updater") && !(args.Contains("--x68000-setup") && args.Contains("--inputs")))
                 MessageBox.Show(error.Message, "Lagoon setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
@@ -109,7 +114,7 @@ internal static class Program
         if (!state.Installed) return true;
         if (!adapter.CheckReady(adapter.Profiles[0], adapter.ReadSettings(adapter.Profiles[0]).Values).Ready) return false;
         if (!state.NeedsUpdate) return true;
-        using var update = new X68000UpdateForm(adapter) { Icon = icon, AutoStart = true };
+        using var update = new X68000UpdateForm(adapter) { Icon = icon, AutoStart = true, CloseWhenComplete = true };
         update.ShowDialog();
         return !X68000UpdateState.Read(adapter.ProjectRoot).NeedsUpdate &&
             adapter.CheckReady(adapter.Profiles[0], adapter.ReadSettings(adapter.Profiles[0]).Values).Ready;
