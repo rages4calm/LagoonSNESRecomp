@@ -357,6 +357,12 @@ static void lagoon_guest_fixes(void) {
      * add the load address to restored bytes. */
     if (lagoon_word(ram, 0xf31e) != 0x43f9 ||
         (((uint32_t)lagoon_word(ram, 0xf320) << 16) | lagoon_word(ram, 0xf322)) != LAGOON_BASE + 0x402e) return;
+    /* Human68k applies the relocation table in ascending order. Several
+     * rewritten sites, and the spare block the routines are written into,
+     * hold relocated longs, so wait for the table's last entry: $2955E,
+     * the "jsr $5F76" at the end of the enhanced program's extension. */
+    if (lagoon_word(ram, 0x2955c) != 0x4eb9 ||
+        (((uint32_t)lagoon_word(ram, 0x2955e) << 16) | lagoon_word(ram, 0x29560)) != LAGOON_BASE + 0x5f76) return;
     lagoon_original_sword(ram);
     lagoon_fix_text(ram);
     lagoon_giles_leaves(ram);
