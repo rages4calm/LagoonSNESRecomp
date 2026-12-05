@@ -12,7 +12,7 @@ public sealed class X68000Adapter : JsonGameAdapterBase
     // the door-step fix, minimum damage and the EXP/gold cheat, 0.6.4/6 text speed
     // on every text box and Instant text.
     private static readonly (string Revision, int Presentation)[] QualifiedRuntimes =
-        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6) };
+        { ("0.6.0", 2), ("0.6.1", 3), ("0.6.2", 4), ("0.6.3", 5), ("0.6.4", 6), ("0.6.5", 7) };
     private static readonly ProfileDescriptor EnhancedGame =
         new("enhanced-expedition", "X68000 Enhanced", "x68000-enhanced-expedition");
     private static readonly string PlayerName = OperatingSystem.IsWindows() ? "Lagoon - English.exe" : "Lagoon - English";
