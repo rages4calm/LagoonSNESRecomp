@@ -475,8 +475,10 @@ apply when the game starts; games set up before Companion 0.6.6 need
 prints at fast-forward speed; sound pauses until it is printed. Text is never
 skipped or confirmed for you: Jump stays hidden from the game until you release
 it, so every page still needs a new press. Choices, menus, battles and the
-opening are never sped up. **Text speed** on Companion's X68000 Gameplay page
-chooses Hold Jump (default) or Normal.
+opening are never sped up. This works on every text box, with or without a
+portrait. **Text speed** on Companion's X68000 Gameplay page chooses Hold Jump
+(default), **Instant** (each page appears at once; deliberate pauses in a
+scene and the press to continue stay) or Normal.
 
 **Translation fixes:** four unclear lines of nleseul's English 0.9b patch are
 corrected in memory, never on your disks, so saves and backups are unchanged:

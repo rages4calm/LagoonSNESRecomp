@@ -106,11 +106,11 @@ internal static class UnifiedLauncherChecks
             throw new Exception("The original-view runtime revision did not select Atlas.");
         Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.2", presentation_version = 3 });
         RefuseLaunch("An unmatched 0.6.2 presentation was admitted.");
-        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.3", presentation_version = 5 });
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.4", presentation_version = 6 });
         if (x68.BuildLaunchPlan(x68Profile, x68Values, false).Executable != atlas)
-            throw new Exception("The door-step/minimum-damage runtime revision did not select Atlas.");
-        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.3", presentation_version = 4 });
-        RefuseLaunch("An unmatched 0.6.3 presentation was admitted.");
+            throw new Exception("The every-text-box text speed runtime revision did not select Atlas.");
+        Receipt(atlasReceipt, openingNote with { runtime_revision = "0.6.4", presentation_version = 5 });
+        RefuseLaunch("An unmatched 0.6.4 presentation was admitted.");
         Receipt(atlasReceipt, atlasNote);
         Receipt(baseReceipt, receipt with { exp_rate = 1 });
         RefuseLaunch("A different EXP preset admitted.");
@@ -166,6 +166,11 @@ internal static class UnifiedLauncherChecks
         if (applied.Values["x68.textspeed"].GetString() != "0" || !File.ReadAllText(prefsPath).Contains("text_speed = 0") ||
             applied.Values["x68.widescreen"].GetString() != "1")
             throw new Exception("The X68000 text speed was not stored in the game's own options section.");
+        applied.Values["x68.textspeed"] = OptionValue.From("2");
+        x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
+        applied = x68.ReadSettings(x68Profile);
+        if (applied.Values["x68.textspeed"].GetString() != "2" || !File.ReadAllText(prefsPath).Contains("text_speed = 2"))
+            throw new Exception("Instant text speed was not stored in the game's own options section.");
         applied.Values["x68.textspeed"] = OptionValue.From("1");
         x68.ApplySettings(x68Profile, applied.Values, applied.Revision);
         applied = x68.ReadSettings(x68Profile);

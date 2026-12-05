@@ -24,9 +24,9 @@ internal static class X68000Preferences
             "X68000.Options", "view_widescreen"),
         new(new("x68.textspeed", "Gameplay", "Text speed", OptionKind.Choice, OptionValue.From("1"),
             "Hold Jump while a page of dialogue is printing to print it at fast-forward speed; sound pauses meanwhile. " +
-            "Text is never skipped: release Jump and press it again to continue. " +
+            "Instant shows each page at once. Text is never skipped: every page still waits for your press. " +
             "Games set up before Companion 0.6.5 need Update X68000 game once.",
-            Choices: new[] { new ChoiceItem("1", "Hold Jump to speed up"), new ChoiceItem("0", "Normal") }),
+            Choices: new[] { new ChoiceItem("1", "Hold Jump to speed up"), new ChoiceItem("2", "Instant"), new ChoiceItem("0", "Normal") }),
             "X68000.Options", "text_speed"),
         new(new("x68.mindamage", "Gameplay", "Minimum damage", OptionKind.Choice, OptionValue.From("0"),
             "On: every sword hit does at least 1 damage, as in the SNES edition, so a strong enemy can always " +

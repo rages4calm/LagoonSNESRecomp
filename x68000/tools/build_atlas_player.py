@@ -195,7 +195,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              "void lagoon_save_zoom(int zoom) { rr_options_store(L\"view_zoom\", zoom); }\n"
              "int lagoon_load_widescreen(void) { return rr_ini_int(rr_options.section, L\"view_widescreen\", 1, rr_options.file) != 0; }\n"
              "void lagoon_save_widescreen(int widescreen) { rr_options_store(L\"view_widescreen\", widescreen != 0); }\n"
-             "int lagoon_load_text_speed(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"text_speed\", 1, rr_options.file), 0, 1); }\n"
+             "int lagoon_load_text_speed(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"text_speed\", 1, rr_options.file), 0, 2); }\n"
              "int lagoon_load_min_damage(void) { return rr_ini_int(rr_options.section, L\"min_damage\", 0, rr_options.file) != 0; }\n"
              "int lagoon_load_reward_rate(void) { return SDL_clamp(rr_ini_int(rr_options.section, L\"reward_rate\", 2, rr_options.file), 2, 8); }\n"
              "bool rrhk_sound_toggle_mute(void)"),
@@ -254,6 +254,7 @@ def build(report, destination, disk_dir, system, keep_diagnostics=False, opening
              '      else if(!strcmp(argv[i],"--lagoon-actor-dump")) lagoon_actor_dump=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-no-guest-fixes")) lagoon_guest_fixes_off=true;\n'
              '      else if(!strcmp(argv[i],"--lagoon-min-damage")) lagoon_min_damage=true;\n'
+             '      else if(!strcmp(argv[i],"--lagoon-instant-text")) lagoon_instant_text=true;\n'
              '      else if(!strncmp(argv[i],"--lagoon-reward-rate=",21)) lagoon_reward_rate=SDL_clamp(atoi(argv[i]+21),2,8);\n'
              '      else if(!strcmp(argv[i],"--auto-disk"))'),
             ('         else if(!strcmp(arg,"--input-events"))',

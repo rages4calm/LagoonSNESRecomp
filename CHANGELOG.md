@@ -9,6 +9,14 @@ The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
 - **X68000 text speed works on every text box.** Holding Jump now also speeds
   up plain text-box scenes such as Nasir's family at the bakery and the church,
   not only portrait conversations. The title and opening keep their own pace.
+- **Instant text** (Companion's X68000 Gameplay page, Text speed): each page
+  appears at once. Pages still wait for your press, and deliberate pauses in a
+  scene are kept.
+- **X68000 gameplay fixes now apply from a fresh start.** On some boots the
+  runtime patched the game before it had finished loading. The sword code was
+  then damaged and the door-step fix, Minimum damage and the EXP/gold cheat
+  stayed off. The runtime now waits until loading is done and repairs that
+  damage in a running game. Press **Update X68000 game** once.
 - **X68000 setup waits for a busy tools folder** for up to two minutes, with a
   message, instead of failing when another setup or a virus scan holds it.
 

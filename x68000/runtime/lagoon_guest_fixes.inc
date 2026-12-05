@@ -86,8 +86,20 @@ static void lagoon_fix_text(uint8_t *ram) {
 
 static void lagoon_original_sword(uint8_t *ram) {
     /* Patched: jmp.l <routine> (4EF9 + address), followed by the original
-     * dbra d6 at $F340. Only rewrite exactly that. */
-    if (lagoon_word(ram, LAGOON_SWORD_SITE) != 0x4ef9 ||
+     * dbra d6 at $F340. Only rewrite exactly that. The disk program carries
+     * a relocation for that address at $F33C. Runtimes before 0.6.4 could
+     * restore the bytes before the loader had relocated the program, which
+     * then added the load address to "6600 FCA2" as well; repair exactly
+     * that state too (tst.w d0 followed by the relocated branch). */
+    const uint32_t shifted = 0x6600fca2u + LAGOON_BASE;
+    /* The jump's own address must already be relocated (above the load
+     * address); relocation visits each site once, so restoring is then safe. */
+    const bool jump = lagoon_word(ram, LAGOON_SWORD_SITE) == 0x4ef9 &&
+        (((uint32_t)lagoon_word(ram, LAGOON_SWORD_SITE + 2) << 16) | lagoon_word(ram, LAGOON_SWORD_SITE + 4)) > LAGOON_BASE;
+    const bool corrupted = lagoon_word(ram, LAGOON_SWORD_SITE) == 0x4a40 &&
+        lagoon_word(ram, LAGOON_SWORD_SITE + 2) == (shifted >> 16) &&
+        lagoon_word(ram, LAGOON_SWORD_SITE + 4) == (shifted & 0xffff);
+    if (!(jump || corrupted) ||
         lagoon_word(ram, LAGOON_SWORD_SITE + 6) != 0x51ce ||
         lagoon_word(ram, LAGOON_SWORD_SITE + 8) != 0xffe4) return;
     static const uint8_t original[6] = {0x4a, 0x40, 0x66, 0x00, 0xfc, 0xa2};
@@ -171,6 +183,7 @@ static void lagoon_giles_leaves(uint8_t *ram) {
 int lagoon_load_min_damage(void);
 int lagoon_load_reward_rate(void);
 static bool lagoon_min_damage;
+static bool lagoon_instant_text;   /* Text speed: Instant */
 static int lagoon_reward_rate = 2;
 
 enum { LAGOON_R_STEP = 0, LAGOON_R_WRAP = 0x56, LAGOON_R_DAMAGE = 0x78, LAGOON_R_PART = 0x8E,
@@ -315,6 +328,21 @@ static void lagoon_guest_routines(uint8_t *ram) {
         lagoon_w(&h, 0x4e71); lagoon_w(&h, 0x4e71);
         lagoon_hook_site(ram, reward[i].site, &o, &h, rate != 2);
     }
+    /* Instant text: each message's script sets a per-letter delay in $16175
+     * (4 for dialogue, 8 for slow lines, 0 for menus, which already appear at
+     * once). The letter wait tests it twice; take the game's own no-delay
+     * branch at both, so a page appears at once. Script pauses before those
+     * tests and the page-end key wait are untouched.
+     * $A8EE: tst.b $16175.l; beq.w $A9A6 -> bra.w. $A9AC: beq.b $A9F0 -> bra.b. */
+    static const struct { int site; unsigned original, hook, disp; bool wide; } instant[] = {
+        {0xa8ee, 0x6700, 0x6000, 0x00b0, true}, {0xa9ac, 0x673c, 0x603c, 0, false}};
+    for (int i = 0; i < 2; ++i) {
+        o.n = h.n = 0;
+        lagoon_w(&o, 0x4a39); lagoon_l(&o, base + 0x16175); lagoon_w(&o, instant[i].original);
+        lagoon_w(&h, 0x4a39); lagoon_l(&h, base + 0x16175); lagoon_w(&h, instant[i].hook);
+        if (instant[i].wide) { lagoon_w(&o, instant[i].disp); lagoon_w(&h, instant[i].disp); }
+        lagoon_hook_site(ram, instant[i].site, &o, &h, lagoon_instant_text);
+    }
 }
 
 static void lagoon_guest_fixes(void) {
@@ -324,6 +352,11 @@ static void lagoon_guest_fixes(void) {
     /* Only the loaded game program, never the logo/prologue loaders. */
     if (lagoon_word(ram, 0) != 0x6100 || lagoon_word(ram, 2) != 0x5efe ||
         lagoon_word(ram, 4) != 0x6100 || lagoon_word(ram, 6) != 0x5bd4) return;
+    /* ...and only once the loader has relocated it: the "lea $402E.l,a1" at
+     * $F31E then holds its load address. Patching earlier lets relocation
+     * add the load address to restored bytes. */
+    if (lagoon_word(ram, 0xf31e) != 0x43f9 ||
+        (((uint32_t)lagoon_word(ram, 0xf320) << 16) | lagoon_word(ram, 0xf322)) != LAGOON_BASE + 0x402e) return;
     lagoon_original_sword(ram);
     lagoon_fix_text(ram);
     lagoon_giles_leaves(ram);

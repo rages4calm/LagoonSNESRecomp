@@ -63,7 +63,7 @@ static LagoonSceneView lagoon_scene_view(const uint8_t *ram, size_t size) {
  * every page still needs a new press. Only the host's pacing changes; guest
  * state and timing never do. */
 int lagoon_load_text_speed(void);
-static int lagoon_text_speed = 1;          /* 0 Normal, 1 Hold Jump */
+static int lagoon_text_speed = 1;          /* 0 Normal, 1 Hold Jump, 2 Instant */
 static bool lagoon_text_hold;
 
 static bool lagoon_text_printing(void) {

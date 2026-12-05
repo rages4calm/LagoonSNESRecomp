@@ -57,7 +57,8 @@ modes. [Complete controls and saves](../docs/PLAYING.md#x68000-enhanced).
 - 18 starting HP and eight base defense; faster menus, dialogue and door waits.
 - Hold Jump while a page of dialogue prints to print it at fast-forward speed
   (sound pauses meanwhile). Nothing is skipped: release Jump and press it again
-  to continue. Companion's Text speed setting can turn this off.
+  to continue. Companion's Text speed setting can turn this off or choose
+  Instant, where each page appears at once.
 - Four unclear lines of the English 0.9b patch are corrected in memory: the
   mayor's letter and 350 gold (buy a sword, armor and shield), Voloh's three
   castles, Atland's name in the gnome village and the Tempest Staff line.
