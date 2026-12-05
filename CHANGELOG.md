@@ -1,0 +1,44 @@
+# Changelog
+
+Windows Companion releases. Earlier versions are described in their
+[GitHub release notes](https://github.com/rages4calm/LagoonSNESRecomp/releases).
+The Linux, Intel Mac and Apple Silicon downloads remain SNES-only 0.5.3.
+
+## 0.6.6 — X68000 doorways, Minimum damage, EXP/gold cheat, boss hints
+
+Everything in this release is for the **X68000 Enhanced** edition. After
+updating, press **Update X68000 game** once in Companion. Saves, settings and
+quick states are kept. The SNES engine is unchanged (label 0.5.3).
+
+- **Doorways no longer stall.** Nassel walks three pixels per step. If a full
+  step would stop just short of a door or exit, he now takes a 2- or 1-pixel
+  step instead. Before, some positions could never reach the exit from
+  Samson's chamber, even with the Exorcist Blade. Walking speed is unchanged.
+- **Minimum damage** (Companion's X68000 Gameplay page, off by default): a
+  sword hit that would roll 0 does 1 instead, so a weak sword can still wear a
+  boss down. Magic keeps its original damage, so element immunity still holds.
+  Enemies the game makes immune to the sword still turn it aside.
+- **Cheat: EXP and gold** (same page): enemy and boss rewards from 2x (the
+  Enhanced default) up to 8x. Totals stop at 65535 instead of wrapping.
+- **Boss hints in the Atlas Journal.** Each boss region now says what to do next
+  and which sword and level work. For example: "Samson: Short sword from
+  level 7, 8 is faster."
+
+## 0.6.5 — X68000 original 4:3, hold-Jump text speed, smoother scrolling
+
+Everything in this release is for the **X68000 Enhanced** edition. After
+updating, press **Update X68000 game** once.
+
+- **Original 4:3 picture** (in-game settings row or **Alt+W**), at every zoom.
+- **Hold Jump to speed up text** while a page prints. Nothing is skipped or
+  confirmed for you. **Text speed** on Companion's new X68000 Gameplay page
+  chooses Hold Jump (default) or Normal.
+- **Smoother scrolling:** Sync to display now defaults to **Locked**, so a 60 Hz
+  screen no longer tears or repeats a frame about every 0.7 seconds. A choice
+  you already made in the F1 menu is kept.
+- **Translation fixes:** five unclear lines of the English 0.9b patch are fixed
+  in memory, never on your disks. They cover the mayor's letter and 350 gold,
+  Voloh's three castles, "Atland", the Tempest Staff line and Giles's Potion.
+- **Giles goes home** after the potion-free rescue instead of blocking the cave.
+- **Original X68000 sword contact.** The SNES edition keeps its reach.
+- **Atlas notes for every area**, taken from what the characters say.
