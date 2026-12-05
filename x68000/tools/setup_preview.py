@@ -58,12 +58,30 @@ def files_by_name(inputs):
     return files
 
 
+def missing_inputs(inputs):
+    """Explain where the disks go instead of surfacing a raw path error."""
+    message = f"No Lagoon disks were found in {inputs}."
+    if (PROJECT / "lagoon.Companion.exe").is_file():
+        return ValueError(message + " Open lagoon.Companion.exe, choose X68000 Enhanced and select your"
+                          " four-disk Lagoon ZIP, or put that ZIP in Inputs\\X68000 and run Setup X68000.cmd again.")
+    # GitHub's "Code > Download ZIP" is the source tree: no Companion, no Inputs.
+    return ValueError(message + " This folder is the source code, not the game download. To play, download"
+                      " Lagoon-Companion-<version>-win-x64.zip from"
+                      " https://github.com/rages4calm/LagoonSNESRecomp/releases/latest, run"
+                      " lagoon.Companion.exe and choose X68000 Enhanced. To set up from source instead, put"
+                      " your four-disk Lagoon ZIP in Inputs\\X68000 and run Setup X68000.cmd again.")
+
+
 def input_files(inputs, directory):
     """Read a folder or bounded ZIP without writing into the player's inputs."""
+    if not inputs.exists():
+        raise missing_inputs(inputs)
     inputs = inputs.resolve(strict=True)
     if inputs.is_dir():
         files = files_by_name(inputs)
         archives = [p for paths in files.values() for p in paths if p.suffix.lower() == ".zip"]
+        if not archives and not any(name.endswith(".dim") for name in files):
+            raise missing_inputs(inputs)
     elif inputs.is_file() and inputs.suffix.lower() == ".zip":
         files, archives = {}, [inputs]
     else:
