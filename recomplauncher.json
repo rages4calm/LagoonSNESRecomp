@@ -3,6 +3,80 @@
   "format": 1,
   "name": "Lagoon Companion - SNES and X68000",
   "repo": "rages4calm/LagoonSNESRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Lagoon (USA) SNES ROM (.sfc or .smc, clean and unheadered, 1 MiB).",
+      "help": "For SNES Enhanced. Use the original unpatched USA ROM; the improvements are built in.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "sfc",
+            "smc"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "USA",
+          "size": 1048576,
+          "crc32": "d2554270"
+        }
+      ]
+    },
+    {
+      "id": "x68000",
+      "label": "Your Lagoon X68000 disk ZIP (or the folder with its four .dim disks).",
+      "help": "For X68000 Enhanced. The first setup downloads verified build tools and builds the game on your PC; it takes several minutes.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "zip"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ]
+    }
+  ],
+  "games": [
+    {
+      "id": "snes",
+      "name": "Lagoon — SNES Enhanced",
+      "args": [
+        "--game",
+        "snes"
+      ],
+      "inputs": [
+        "game"
+      ]
+    },
+    {
+      "id": "x68000",
+      "name": "Lagoon — X68000 Enhanced",
+      "args": [
+        "--game",
+        "x68000"
+      ],
+      "inputs": [
+        "x68000"
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "lagoon.Companion.exe"
+    ],
+    "args": [
+      "--recomplauncher-prepare",
+      "--rom={input:game}",
+      "--x68000={input:x68000}"
+    ],
+    "label": "Setting up Lagoon from your game"
+  },
   "start": {
     "program": [
       "lagoon.Companion.exe",
@@ -19,5 +93,10 @@
     "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/atlas-history.bin",
     "{install}/local-x68000/retrorecomp-expedition/datas/games/x68-282c71a8ffd441a16144c5684d3c4fb31ea083943ca8ae032b1cc407c4334383/player.cfg",
     "{install}/local-x68000/retrorecomp-expedition/datas/Retro-Recomp.ini"
-  ]
+  ],
+  "system": {
+    "windows": {
+      "version": "10"
+    }
+  }
 }

@@ -17,6 +17,7 @@ internal static class Program
         Application.Idle += ApplyIcon;
         try
         {
+            if (args.Length > 0 && args[0] == "--recomplauncher-prepare") return RecompLauncherPrepare.Run(args);
             if (args.Length == 2 && args[0] == "--import-rom")
             {
                 new GameAdapter().ImportRomAsync(args[1], null, CancellationToken.None).GetAwaiter().GetResult();
@@ -98,7 +99,7 @@ internal static class Program
         catch (Exception error)
         {
             Console.Error.WriteLine(error.Message);
-            if (!args.Contains("--import-rom") && !args.Contains("--smoke-test") && !args.Contains("--check-game-updater") && !(args.Contains("--x68000-setup") && args.Contains("--inputs")))
+            if (!args.Contains("--import-rom") && !args.Contains("--recomplauncher-prepare") && !args.Contains("--smoke-test") && !args.Contains("--check-game-updater") && !(args.Contains("--x68000-setup") && args.Contains("--inputs")))
                 MessageBox.Show(error.Message, "Lagoon setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.12 — December 6, 2026
+
+- **RecompLauncher Easy Setup.** Lagoon now shows as two games in RecompLauncher,
+  SNES Enhanced and X68000 Enhanced. Easy Setup asks for your SNES ROM (checked
+  against the known good copy) or your X68000 disk ZIP and sets the game up for you,
+  using the same steps as Companion's own setup. A wrong file is sent back with the
+  reason. Standalone Companion is unchanged.
+
 ## 0.6.11 — December 5, 2026
 
 - Fix **Update X68000 game** instantly closing when the installed game is current.

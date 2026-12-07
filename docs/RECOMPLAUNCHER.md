@@ -1,18 +1,25 @@
 # RecompLauncher integration
 
-The Windows release includes `recomplauncher.json` at its root. RecompLauncher
-opens **Lagoon Companion**, which still handles edition selection, original-game
-verification, first setup, display options and Play. Extract the whole release.
-Normal standalone use is unchanged.
+The Windows release includes `recomplauncher.json` at its root. In RecompLauncher
+Lagoon shows as two games, **SNES Enhanced** and **X68000 Enhanced**, and Easy
+Setup asks each for its own file:
 
-This is launch and save-location integration. It deliberately does not advertise
-Easy Setup, settings editing or mod management inside RecompLauncher. Those
-remain in Companion; a six-of-six support badge is not the goal.
+- SNES Enhanced: your clean Lagoon (USA) ROM (`.sfc`/`.smc`, 1 MiB). It is
+  checked against the known good copy (CRC32 `d2554270`).
+- X68000 Enhanced: your Lagoon disk ZIP, or the folder with its four `.dim` disks.
 
-If a cached catalogue profile offers a different setup flow, use **Skip Easy
-Setup**, then **Manage Game Executable** and select `lagoon.Companion.exe` from
-the extracted release. Choose SNES or X68000 inside Companion and supply your
-own game as described in [the playing guide](PLAYING.md).
+Easy Setup then runs `lagoon.Companion.exe --recomplauncher-prepare`, which does
+the same work as Companion's own setup: it verifies and selects the ROM, and builds
+the X68000 game from your disks (the first time downloads verified build tools and
+takes several minutes). A wrong file is sent back to its row with the reason. Every
+new release runs the step again: editions that are already set up finish at once,
+and an X68000 game from an older release gets the same cached rebuild as **Update
+X68000 game**. Play opens Companion on that edition. Normal standalone use is
+unchanged.
+
+If you prefer Companion's own setup, use **Skip Easy Setup**: Play then opens
+Companion, where you choose SNES or X68000 and supply your game as described in
+[the playing guide](PLAYING.md).
 
 ## Updates
 
