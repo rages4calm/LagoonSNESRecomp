@@ -46,6 +46,7 @@
     {
       "id": "snes",
       "name": "Lagoon — SNES Enhanced",
+      "console": "snes",
       "args": [
         "--game",
         "snes"
@@ -57,6 +58,8 @@
     {
       "id": "x68000",
       "name": "Lagoon — X68000 Enhanced",
+      "console": "x68000",
+      "edition_of": "snes",
       "args": [
         "--game",
         "x68000"
