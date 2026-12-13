@@ -1,8 +1,9 @@
 # RecompLauncher integration
 
 The Windows release includes `recomplauncher.json` at its root. In RecompLauncher
-Lagoon shows as two games, **SNES Enhanced** and **X68000 Enhanced**, and Easy
-Setup asks each for its own file:
+Lagoon has two editions, **SNES Enhanced** and **X68000 Enhanced**. RecompLauncher
+0.95 Beta 2 and newer shows them as one Lagoon and asks in Easy Setup which edition
+you own; older versions show two games. Easy Setup asks each edition for its own file:
 
 - SNES Enhanced: your clean Lagoon (USA) ROM (`.sfc`/`.smc`, 1 MiB). It is
   checked against the known good copy (CRC32 `d2554270`).
@@ -16,6 +17,15 @@ new release runs the step again: editions that are already set up finish at once
 and an X68000 game from an older release gets the same cached rebuild as **Update
 X68000 game**. Play opens Companion on that edition. Normal standalone use is
 unchanged.
+
+**Big Picture mode.** When Play is pressed in RecompLauncher's Big Picture mode
+(`RECOMPLAUNCHER_MODE=bigpicture`), Companion skips its own window and starts the
+edition straight away, full screen, so a controller is all you need. If your window
+mode is Windowed, that run uses borderless full screen (X68000: Borderless · fit)
+and your setting is put back when the game closes. If the game is stopped before
+Companion can do that, the next Companion start puts it back. An edition that is
+not set up yet opens Companion's setup instead. Quit with the controller from the
+game's own menu: SNES **Options → Sound → Quit to desktop**, X68000 **R2 → Quit**.
 
 If you prefer Companion's own setup, use **Skip Easy Setup**: Play then opens
 Companion, where you choose SNES or X68000 and supply your game as described in

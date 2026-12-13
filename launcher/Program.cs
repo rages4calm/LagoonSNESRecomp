@@ -58,12 +58,19 @@ internal static class Program
             }
             // The package helper restarts here to finish any required local
             // game rebuild. Store updates use the same check on X68000 entry.
+            if (!args.Contains("--smoke-test")) BigPicture.RestorePending();
             if (!args.Contains("--smoke-test") || args.Contains("--finish-update"))
             {
                 bool complete = FinishGameUpdate(new X68000Adapter(), icon);
                 if (args.Contains("--finish-update-only")) return complete ? 0 : 1;
             }
             var choice = args.Contains("--x68000-setup") ? GameChoice.X68000 : GameChoice.Load(args);
+            // RecompLauncher's Big Picture mode starts the chosen edition straight away, full screen.
+            // An edition that isn't set up yet falls through to Companion's own setup window.
+            if (BigPicture.Active && choice != GameChoice.Ask && !args.Contains("--smoke-test") &&
+                !args.Contains("--rom-setup") && !args.Contains("--x68000-setup") &&
+                BigPicture.Play(choice == GameChoice.X68000 ? new X68000Adapter() : new GameAdapter()) is int exitCode)
+                return exitCode;
             if (args.Contains("--smoke-test"))
                 return CompanionApplication.Run(args.Contains("--game") && choice == GameChoice.X68000 ? new X68000Adapter() : new GameAdapter(), args);
             while (true)

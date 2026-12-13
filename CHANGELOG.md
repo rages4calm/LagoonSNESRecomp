@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.13 — December 12, 2026
+
+- **RecompLauncher Big Picture mode.** Pressing Play in Big Picture mode now starts
+  the game straight away, full screen, instead of opening Companion's window, which
+  needed a mouse. A windowed setting is used again after the game closes.
+- **One Lagoon in RecompLauncher.** SNES Enhanced and X68000 Enhanced are now two
+  editions of one game: RecompLauncher 0.95 Beta 2 and newer shows a single Lagoon
+  and asks which edition you own. Thanks to Xarishark for the change.
+
 ## 0.6.12 — December 6, 2026
 
 - **RecompLauncher Easy Setup.** Lagoon now shows as two games in RecompLauncher,
