@@ -57,6 +57,7 @@
 #include "lagoon_achievement_ending.h"
 #include "lagoon_wide_ai.h"
 #include "lagoon_boss_hud.h"
+#include "lagoon_shake.h"
 #include "snes/interp_bridge.h"
 #include "snes/ppu.h"
 #include "config.h"
@@ -256,6 +257,7 @@ static void LagoonHost_SettingsRequest(void) {
     if(!snesrecomp_host_frame_is_live())return;
     if(LagoonSettings_TakeQuitRequest()){snesrecomp_request_exit();return;}
     unsigned zoom;if(LagoonSettings_TakeZoomRequest(&zoom))LagoonHost_ApplyZoom(zoom);
+    LagoonShake_Set(LagoonSettings_ScreenShakeEnabled());
     if(LagoonSettings_TakeAchievementsRequest())LagoonHost_OpenAchievements();
     if(LagoonSettings_TakeReturnRequest()){
         LagoonReturnStatus status;
@@ -283,7 +285,7 @@ static void LagoonHost_ReturnSelftest(unsigned frame){
 }
 static void LagoonHost_AfterConfig(void) {
     LagoonWide_AfterConfig();
-    LagoonSettings_Configure(lagoon_config_path);LagoonSettings_SetZoom(LagoonWide_GetZoom());
+    LagoonSettings_Configure(lagoon_config_path);LagoonShake_Set(LagoonSettings_ScreenShakeEnabled());LagoonSettings_SetZoom(LagoonWide_GetZoom());
     memset(&lagoon_zoom_key,0,sizeof lagoon_zoom_key);memset(&lagoon_zoom_pad,0,sizeof lagoon_zoom_pad);
     lagoon_zoom_pad_pending=lagoon_zoom_back_held=0;
 }
@@ -383,6 +385,8 @@ static void LagoonHost_OnRom(const uint8_t *rom,size_t size) {
     LagoonEasterCollision_Init(rom,size,LagoonHost_CameoBody);
     LagoonQol_SetWorldReadFilter(LagoonHost_WorldRead);
     LagoonFollower_Reset(rom,size);
+    /* Last, after every source check of the original image. */
+    LagoonShake_OnRom((uint8_t *)(uintptr_t)rom,size);
 }
 static unsigned long long sword_appends;
 static const char *sword_report_path;

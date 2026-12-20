@@ -249,6 +249,21 @@ int main(int argc,char**argv){
  assert(!LagoonSettings_SaveZoom(150)&&zoom_save_failed);result=file_read(path,&n);assert(!strcmp(result,concurrent));free(result);
  result=file_read(locked_temp,&n);assert(!strcmp(result,"existing temporary input"));free(result);file_remove(locked_temp);
  assert(LagoonSettings_SaveZoom(150)&&!zoom_save_failed);
+ /* Screen shake: default On, the third Display row, persisted as [Lagoon] ScreenShake. */
+ write_file(path,"[Lagoon]\r\nShowSwordRange = 0\r\n");LagoonSettings_Configure(path);assert(LagoonSettings_ScreenShakeEnabled());
+ LagoonSettings_Open();for(unsigned t=0;t<3;t++)LagoonSettings_Command(LAGOON_SETTINGS_NEXT_TAB);assert(active_tab==TAB_DISPLAY&&display_selected==0);
+ LagoonSettings_Command(LAGOON_SETTINGS_UP);assert(display_selected==2);LagoonSettings_Command(LAGOON_SETTINGS_DOWN);assert(display_selected==0);
+ LagoonSettings_Command(LAGOON_SETTINGS_DOWN);LagoonSettings_Command(LAGOON_SETTINGS_DOWN);assert(display_selected==2);
+ assert(LagoonSettings_Image(&pixels,&width,&height));
+ if(argc>2){char out[1024];snprintf(out,sizeof out,"%s.shake.ppm",argv[2]);FILE*f=fopen(out,"wb");assert(f);fprintf(f,"P6\n%d %d\n255\n",width,height);for(int i=0;i<width*height;i++){unsigned c=pixels[i];fputc((c>>16)&255,f);fputc((c>>8)&255,f);fputc(c&255,f);}fclose(f);}
+ LagoonSettings_Command(LAGOON_SETTINGS_ACTIVATE);assert(!LagoonSettings_ScreenShakeEnabled()&&!shake_save_failed&&!LagoonSettings_SwordRangeEnabled()&&!zoom_requested);
+ result=file_read(path,&n);assert(strstr(result,"ScreenShake = 0")&&strstr(result,"ShowSwordRange = 0"));free(result);
+ LagoonSettings_Close();LagoonSettings_Configure(path);assert(!LagoonSettings_ScreenShakeEnabled());
+ LagoonSettings_Open();for(unsigned t=0;t<3;t++)LagoonSettings_Command(LAGOON_SETTINGS_NEXT_TAB);LagoonSettings_Command(LAGOON_SETTINGS_UP);
+ LagoonSettings_Command(LAGOON_SETTINGS_RIGHT);assert(LagoonSettings_ScreenShakeEnabled());result=file_read(path,&n);assert(strstr(result,"ScreenShake = 1"));free(result);LagoonSettings_Close();
+ const char *bad_shake[]={"[Lagoon]\nScreenShake=2\n","[Lagoon]\nScreenShake=off\n","[Lagoon]\nScreenShake=0\nScreenShake=0\n"};
+ for(unsigned i=0;i<sizeof bad_shake/sizeof *bad_shake;i++){write_file(path,bad_shake[i]);LagoonSettings_Configure(path);assert(LagoonSettings_ScreenShakeEnabled());}
+ puts("PASS Display screen shake: default On, third row with wrapping, deliberate toggle persisted as ScreenShake, reload, malformed values keep the original quake");
  puts("PASS zoom persistence: exact1/1.25/1.5 token edits, BOM/CRLF/LF/spacing/inline comments/unknown fields, absent key/section insertion, invalid/duplicate/mixed-newline/NUL refusal, concurrent-edit and preexisting-temp protection");
  puts("PASS Quit UI: default Cancel, keyboard/controller selection, held opener/activation and combined-input guards, cancel/tab invalidation, one-shot host request; no save/preference/guest/audio writes");
  puts("PASS live zoom UI:100/125/150 cycle, host sync/pending request protection, separate sword selection, held/combined activation guard, no preference writes before host integration");

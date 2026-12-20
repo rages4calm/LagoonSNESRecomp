@@ -231,12 +231,16 @@ The **Items** reference has 25 consumable, equipment and quest-item entries.
 Up/Down browses their effects or purpose, whether Nasir carries them, and their
 Atland/Voloh shop prices where sold. It does not select, use, buy or grant an item.
 
-Under **Display**, Up/Down selects **Sword range cue** or **World zoom out**.
+Under **Display**, Up/Down selects **Sword range cue**, **World zoom out** or
+**Screen shake**.
 The sword cue defaults **Off**; Left/Right or Enter/A toggles the visual guide
 following the active reach and cleave. It changes neither damage nor hit detection.
 World zoom out cycles **1x / 1.25x / 1.5x** using the same controls and applies
 without restarting the game. Both choices persist with settings; if zoom cannot
 be written to the INI, it still applies for this session and Display shows a warning.
+**Screen shake** defaults **On**. Turned off, a boss quake keeps the picture still:
+the quake still happens, with its sound and timing, and nothing else changes. It is
+saved as `ScreenShake` under `[Lagoon]` in the settings file. Idea by gabbycat4.
 
 To quit without Alt+F4, open **Options → Sound → Quit to desktop**. The
 confirmation defaults to **Cancel**. Select **Quit** with Left/Right, then press

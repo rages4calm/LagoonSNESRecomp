@@ -27,8 +27,8 @@ static size_t item_selected,context_size;
 static uint8_t context[CONTEXT_BYTES];
 static char config_file[1024];
 static int save_failed;
-static unsigned sword_range_enabled;
-static int range_save_failed;
+static unsigned sword_range_enabled,screen_shake_enabled=1;
+static int range_save_failed,shake_save_failed;
 static char travel_status[256];
 static unsigned travel_available,travel_confirming,return_requested;
 static unsigned quit_confirming,quit_selected,quit_requested;
@@ -186,7 +186,7 @@ int LagoonSettings_SaveZoom(unsigned percent){
 
 void LagoonSettings_Configure(const char *path){
  opened=selected=primed=repeat_armed=achievements_requested=0;prior_input=repeat_at=0;save_failed=0;config_file[0]=0;
- sword_range_enabled=0;range_save_failed=zoom_save_failed=0;
+ sword_range_enabled=0;screen_shake_enabled=1;range_save_failed=shake_save_failed=zoom_save_failed=0;
  travel_status[0]=0;travel_available=travel_confirming=return_requested=0;
  quit_confirming=quit_selected=quit_requested=display_selected=zoom_requested=0;view_zoom=100;
  active_tab=TAB_SOUND;item_selected=context_size=0;memset(context,0,sizeof context);
@@ -195,7 +195,9 @@ void LagoonSettings_Configure(const char *path){
  if(text&&!locate(text,bytes,"SoundtrackVolume",100,100,&a,&b,&c,&value,&section,&nl))value=100;
  LagoonSoundtrack_SetVolume(value);value=0;
  if(text&&!locate(text,bytes,"ShowSwordRange",0,1,&a,&b,&c,&value,&section,&nl))value=0;
- sword_range_enabled=value;free(text);
+ sword_range_enabled=value;value=1;
+ if(text&&!locate(text,bytes,"ScreenShake",1,1,&a,&b,&c,&value,&section,&nl))value=1;
+ screen_shake_enabled=value;free(text);
 }
 void LagoonSettings_Observe(const uint8_t *ram,size_t size){
  if(!ram||size<LAGOON_JOURNAL_RAM_BYTES||size<LAGOON_ITEM_GUIDE_RAM_BYTES){context_size=0;memset(context,0,sizeof context);return;}
@@ -213,6 +215,7 @@ void LagoonSettings_Open(void){opened=1;selected=0;active_tab=TAB_SOUND;item_sel
 void LagoonSettings_Close(void){opened=0;primed=repeat_armed=travel_confirming=quit_confirming=0;}
 int LagoonSettings_IsOpen(void){return opened!=0;}
 int LagoonSettings_SwordRangeEnabled(void){return sword_range_enabled!=0;}
+int LagoonSettings_ScreenShakeEnabled(void){return screen_shake_enabled!=0;}
 int LagoonSettings_PollOpen(uint32_t human){if(opened&&!primed){prior_input=human;primed=1;}return opened!=0;}
 int LagoonSettings_TakeAchievementsRequest(void){unsigned requested=achievements_requested;achievements_requested=0;return requested!=0;}
 int LagoonSettings_TakeReturnRequest(void){unsigned requested=return_requested;return_requested=0;return requested!=0;}
@@ -248,9 +251,13 @@ void LagoonSettings_Command(unsigned command){
  }
  if(active_tab==TAB_JOURNAL)return;
  if(active_tab==TAB_DISPLAY){
-  if(command==LAGOON_SETTINGS_UP||command==LAGOON_SETTINGS_DOWN){display_selected=!display_selected;return;}
+  if(command==LAGOON_SETTINGS_UP){display_selected=display_selected?display_selected-1:2;return;}
+  if(command==LAGOON_SETTINGS_DOWN){display_selected=(display_selected+1)%3;return;}
   if(command==LAGOON_SETTINGS_ACTIVATE||command==LAGOON_SETTINGS_LEFT||command==LAGOON_SETTINGS_RIGHT){
-   if(display_selected){
+   if(display_selected==2){
+    screen_shake_enabled=!screen_shake_enabled;
+    shake_save_failed=!persist_setting("ScreenShake",screen_shake_enabled,1,1);
+   }else if(display_selected){
     unsigned index=view_zoom==125?1:view_zoom==150?2:0;
     index=(index+(command==LAGOON_SETTINGS_LEFT?2:1))%3;
     view_zoom=index==1?125:index==2?150:100;zoom_requested=1;
@@ -353,17 +360,20 @@ static void items_image(void){
  LagoonUI_TextSmall(panel,WIDTH,HEIGHT,28,274,page,LAGOON_UI_DIM);
 }
 static void display_image(void){
- int y=display_selected?157:94;
- rect(20,y-7,600,52,LAGOON_UI_SELECT);LagoonUI_Cursor(panel,WIDTH,HEIGHT,29,y+5,LAGOON_UI_GOLD);
- text(50,94,"Sword range cue",LAGOON_UI_FG);
+ int y=88+(int)display_selected*56;
+ rect(20,y-7,600,50,LAGOON_UI_SELECT);LagoonUI_Cursor(panel,WIDTH,HEIGHT,29,y+5,LAGOON_UI_GOLD);
+ text(50,88,"Sword range cue",LAGOON_UI_FG);
  const char *state=sword_range_enabled?"On":"Off";
- text(602-LagoonUI_TextWidth(state,1),94,state,LAGOON_UI_GOLD);
- LagoonUI_TextSmall(panel,WIDTH,HEIGHT,50,120,"A visual reach guide; combat stays unchanged.",LAGOON_UI_DIM);
- text(50,157,"World zoom out",LAGOON_UI_FG);
+ text(602-LagoonUI_TextWidth(state,1),88,state,LAGOON_UI_GOLD);
+ LagoonUI_TextSmall(panel,WIDTH,HEIGHT,50,114,"A visual reach guide; combat stays unchanged.",LAGOON_UI_DIM);
+ text(50,144,"World zoom out",LAGOON_UI_FG);
  state=view_zoom==125?"1.25x":view_zoom==150?"1.5x":"1x";
- text(602-LagoonUI_TextWidth(state,1),157,state,LAGOON_UI_GOLD);
- LagoonUI_TextSmall(panel,WIDTH,HEIGHT,50,183,"Changes live when you return to the game.",LAGOON_UI_DIM);
- wrapped(50,222,"Zoom shortcut: R3 / Ctrl+Z. Widescreen must be enabled to reveal the expanded view.",LAGOON_UI_DIM,548,3);
+ text(602-LagoonUI_TextWidth(state,1),144,state,LAGOON_UI_GOLD);
+ LagoonUI_TextSmall(panel,WIDTH,HEIGHT,50,170,"Shortcut R3 / Ctrl+Z. Widescreen shows the expanded view.",LAGOON_UI_DIM);
+ text(50,200,"Screen shake",LAGOON_UI_FG);
+ state=screen_shake_enabled?"On":"Off";
+ text(602-LagoonUI_TextWidth(state,1),200,state,LAGOON_UI_GOLD);
+ LagoonUI_TextSmall(panel,WIDTH,HEIGHT,50,226,"Off keeps the picture still during boss quakes.",LAGOON_UI_DIM);
 }
 static void quit_image(void){
  LagoonUI_Frame(panel,WIDTH,HEIGHT,28,90,584,188);
@@ -409,7 +419,8 @@ int LagoonSettings_Image(const uint32_t **pixels,int *width,int *height){
  LagoonUI_TextSmall(panel,WIDTH,HEIGHT,28,322,quit_confirming?"B / Esc: cancel":travel_confirming?"L / R or PageUp / PageDown: tabs    B / Esc: cancel":"L / R or PageUp / PageDown: tabs    B / Esc: close",dim);
  if(active_tab==TAB_SOUND&&selected>=2&&!quit_confirming)LagoonUI_TextSmall(panel,WIDTH,HEIGHT,28,341,selected==3?"A / Enter: choose quit":"A / Enter: open achievements",accent);
  if(active_tab==TAB_SOUND&&save_failed&&!quit_confirming)LagoonUI_SmallFit(panel,WIDTH,HEIGHT,28,341,"Music volume couldn't be saved. Try again from the launcher.",accent,582);
- if(active_tab==TAB_DISPLAY&&range_save_failed)LagoonUI_SmallFit(panel,WIDTH,HEIGHT,28,341,"Setting couldn't be saved. The range cue applies for this session.",accent,582);
+ if(active_tab==TAB_DISPLAY&&shake_save_failed)LagoonUI_SmallFit(panel,WIDTH,HEIGHT,28,341,"Setting couldn't be saved. Screen shake applies for this session.",accent,582);
+ else if(active_tab==TAB_DISPLAY&&range_save_failed)LagoonUI_SmallFit(panel,WIDTH,HEIGHT,28,341,"Setting couldn't be saved. The range cue applies for this session.",accent,582);
  if(active_tab==TAB_DISPLAY&&zoom_save_failed)LagoonUI_SmallFit(panel,WIDTH,HEIGHT,28,341,"Zoom applies now but couldn't be saved. Try again in Companion.",accent,582);
  if(pixels)*pixels=panel;if(width)*width=WIDTH;if(height)*height=HEIGHT;return 1;
 }

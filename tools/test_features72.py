@@ -30,6 +30,7 @@ def main():
         'return-adapter': ['tests/lagoon_return_runtime72_test.c', 'src/lagoon_return.c', 'src/lagoon_return_runtime.c'],
         'ui': ['tests/lagoon_ui_test.c', 'src/lagoon_ui.c'],
         'settings': ['tests/lagoon_settings_test.c', 'src/lagoon_ui.c'],
+        'shake': ['tests/lagoon_shake_test.c'],
         'achievements-ui': ['tests/lagoon_achievement_ui_test.c', 'src/lagoon_ui.c'],
     }
     runs = []
@@ -39,7 +40,7 @@ def main():
         if name in ('settings', 'achievements-ui'):
             sources.append(str(sdk/'runner/src/snes_overlay_draw.c'))
         subprocess.run([args.compiler, *flags, *sources, '-o', str(binary)], check=True)
-        command = [str(binary), str(rom)] if name in ('journal', 'items', 'return-model', 'return-adapter') else [str(binary)]
+        command = [str(binary), str(rom)] if name in ('journal', 'items', 'return-model', 'return-adapter', 'shake') else [str(binary)]
         if name == 'settings':
             command.append(str(out/'settings-test.ini'))
         run = subprocess.run(command, capture_output=True, text=True, cwd=out)

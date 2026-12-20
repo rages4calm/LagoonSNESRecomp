@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.14 — December 19, 2026
+
+- **Screen shake setting.** Options → Display → Screen shake. Turn it off and boss
+  quakes keep the picture still; the quake, its sound and its timing are unchanged.
+  On by default. Thanks to gabbycat4, whose fork had the idea.
+  Windows only; the SNES engine is now 0.5.4. Linux and macOS stay 0.5.3.
+- **Updating from 0.6.13:** the new engine asks for **Game setup** once with your
+  original ROM. Saves and settings stay where they are.
+
 ## 0.6.13 — December 12, 2026
 
 - **RecompLauncher Big Picture mode.** Pressing Play in Big Picture mode now starts

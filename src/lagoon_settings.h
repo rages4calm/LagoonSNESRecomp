@@ -17,6 +17,8 @@ void LagoonSettings_Close(void);
 int LagoonSettings_IsOpen(void);
 /* Host-only optional attack-range drawing; never affects combat/hit detection. */
 int LagoonSettings_SwordRangeEnabled(void);
+/* [Lagoon] ScreenShake (default 1). The host applies it to the boss quake table. */
+int LagoonSettings_ScreenShakeEnabled(void);
 int LagoonSettings_PollOpen(uint32_t human);
 /* A host action only. Consume once at the overlay boundary, then open the
  * achievement browser and retain the host's release-before-gameplay input gate. */
