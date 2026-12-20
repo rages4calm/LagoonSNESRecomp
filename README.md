@@ -156,3 +156,5 @@ Retain all included licenses. SNESRecomp and its derivatives use **PolyForm Nonc
 Discord: **chrono.trigger**
 
 [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP) · a Discord for AI-assisted retro reverse-engineering, decomp & recomp. I post my work there; join to discuss this project and the others.
+
+[**Gaia Labs**](https://discord.gg/kmcDSSrYXD) · prefer games the old-fashioned way, with disassembly and ROM hacks? Check out my friends' Discord.
