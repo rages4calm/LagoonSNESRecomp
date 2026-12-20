@@ -1,4 +1,3 @@
 snesrecomp=22c01ef12cc94767451d0b218e4fc341bc19043e
 snesrecomp_patch=patches/lagoon-framework.patch
-recomp-ui=af7a6d95ead6ad785fbfbc2889b8648f589d4eeb
 companion-launcher=0.2.0

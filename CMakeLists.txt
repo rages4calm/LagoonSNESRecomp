@@ -338,38 +338,8 @@ file(SHA256 "${CMAKE_SOURCE_DIR}/patches/lagoon-framework.patch" _lagoon_patch_s
 file(GENERATE OUTPUT "$<TARGET_FILE_DIR:LagoonSNESRecomp>/lagoon-build.json" CONTENT
 "{\n  \"format_version\": 1,\n  \"version\": \"${GAME_RELEASE_VERSION}\",\n  \"system\": \"${CMAKE_SYSTEM_NAME}\",\n  \"processor\": \"${CMAKE_SYSTEM_PROCESSOR}\",\n  \"playable\": $<IF:$<BOOL:${SNESRECOMP_SETUP_HOST}>,false,true>,\n  \"native_cpu\": ${_lagoon_native_cpu_json},\n  \"native_only_default\": ${_lagoon_native_only_json},\n  \"executable\": \"$<TARGET_FILE_NAME:LagoonSNESRecomp>\",\n  \"generated_manifest_sha256\": \"${_lagoon_manifest_sha256}\",\n  \"framework_patch_sha256\": \"${_lagoon_patch_sha256}\"\n}\n")
 
-# Companion is the normal entry point. Retain the old UI only as an explicit
-# development option; it is not linked into the default game executable.
-option(LAGOON_ENABLE_LEGACY_LAUNCHER "Build the legacy SNESRecomp pre-boot UI" OFF)
-if(LAGOON_ENABLE_LEGACY_LAUNCHER)
-# Shared Dear ImGui pre-boot launcher (ROM picker, verification, display /
-# audio / input settings). Self-contained: it brings its own ImGui, GL link and
-# staged assets, and defines RECOMP_LAUNCHER so src/main.c compiles its GUI path.
-set(RECOMP_UI_ROOT "${CMAKE_SOURCE_DIR}/recomp-ui" CACHE PATH
-    "Root directory of the recomp-ui launcher repo" FORCE)
-if(NOT EXISTS "${RECOMP_UI_ROOT}/recomp_ui.cmake")
-    message(FATAL_ERROR
-        "recomp-ui missing at ${RECOMP_UI_ROOT}.\n"
-        "Run: git submodule update --init --recursive recomp-ui")
-endif()
-include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
-# BOXART stages launcher_assets/img/boxart.tga beside the exe; the launcher
-# shows assets/img/boxart.tga by default. EXISTS-guarded in recomp_ui.cmake,
-# so this configures cleanly before any art is fetched.
-recomp_target_launcher_ui(LagoonSNESRecomp CONSOLE snes
-    BOXART "${CMAKE_SOURCE_DIR}/launcher_assets/img/boxart.tga")
-
-# Generate & rebuild from inside the launcher: pick ROM -> recompile locally
-# -> cmake --build -> relaunch. The implementation is the framework's; this
-# project contributes no configuration (snesrecomp_codegen_host_autowire in
-# src/main.c). recomp-ui/src is on the include path because the host speaks
-# RecompLauncherCGameInfo.
-target_sources(LagoonSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host/snesrecomp_codegen_host.c)
-target_include_directories(LagoonSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host
-    ${RECOMP_UI_ROOT}/src)
-endif()
+# Companion Launcher is the only launcher. recomp-ui is never built, linked
+# or packaged; the game opens its ROM from --rom, rom.cfg or a file picker.
 
 # Netplay is not built into this target.
 # No multitap: two seats, one controller per port.

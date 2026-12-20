@@ -63,7 +63,7 @@ def main() -> None:
             native_args = ['-DLAGOON_GENERATE_NATIVE69_FROM_ROM=ON', '-DLAGOON_NATIVE69_ROM=' + str(rom)]
         native_args += ['-DLAGOON_NATIVE_RELEASE_DEFAULT=ON', '-DLAGOON_REQUIRE_NATIVE_CPU=ON']
     command = ['cmake', '-S', str(ROOT), '-B', str(build), '-G', 'Ninja',
-               '-DCMAKE_BUILD_TYPE=Release', '-DLAGOON_ENABLE_LEGACY_LAUNCHER=OFF',
+               '-DCMAKE_BUILD_TYPE=Release',
                '-DLAGOON_PORTABLE_STATIC_SDL3=ON',
                '-DSNESRECOMP_FRAME_IMPL=HLE', '-DSNESRECOMP_EXECUTION_DEFAULT=off',
                '-DSNESRECOMP_SETUP_HOST=' + ('ON' if args.setup_host else 'OFF'),
