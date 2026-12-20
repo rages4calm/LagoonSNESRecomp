@@ -2,14 +2,14 @@
 
 <p align="center"><img src="docs/branding/lagoon-logo.png" width="680" alt="Lagoon logo redrawn by DarkShadowRage"></p>
 
-[![Windows x64 0.6.13 - SNES and X68000](docs/badges/windows.svg?v=0.6.13)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.13/Lagoon-Companion-0.6.13-win-x64.zip)
+[![Windows x64 0.6.14 - SNES and X68000](docs/badges/windows.svg?v=0.6.14)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.14/Lagoon-Companion-0.6.14-win-x64.zip)
 
-**Windows 0.6.13: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
+**Windows 0.6.14: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
-**New in 0.6.13:** RecompLauncher **Big Picture mode**: Play starts the game straight away, full screen, so a controller is all you need. On RecompLauncher 0.95 Beta 2 and newer, Lagoon is one game with SNES and X68000 editions. Includes 0.6.12's RecompLauncher **Easy Setup** (choose your SNES ROM or X68000 disk ZIP and it sets the game up), 0.6.10's unified updates and removal of the **0.72-second** shop/dialogue pause, plus the 60 Hz sound-drift fix. Saves and both game engines are unchanged. See the [changelog](CHANGELOG.md).
+**New in 0.6.14:** a **Screen shake** setting (SNES, Options → Display). Turn it off and boss quakes keep the picture still; the quake, its sound and its timing are unchanged. Idea from gabbycat4. The SNES engine is now 0.5.4, so Companion asks for **Game setup** once with your ROM after updating; saves and settings stay. Includes 0.6.13's RecompLauncher **Big Picture mode** and single Lagoon with SNES and X68000 editions, 0.6.12's **Easy Setup**, 0.6.10's unified updates and removal of the **0.72-second** shop/dialogue pause, plus the 60 Hz sound-drift fix. See the [changelog](CHANGELOG.md).
 
-[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.13) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
+[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.14) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
 
@@ -63,6 +63,7 @@ The optional **X68000 soundtrack in the SNES game** and the **playable X68000 ed
 - **Widescreen and live zoom:** 16:9, 16:10, 21:9, 32:9 or follow-window views; 1x, 1.25x and 1.5x world zoom. Expanded scenery, supported NPCs, enemies, boss parts, projectiles and effects; centered camera option.
 - **Enhanced original pixels:** GPU EPX or refined MMPX with sharp fractional scaling, square-pixel or original CRT proportions, and a readable HUD. D3D11 on Windows; OpenGL on Linux/macOS. No replacement artwork or whole-screen blur.
 - **Combat options:** 38-pixel sword reach, modest cleave and matching blade extension, extra protection after hits, stronger magic and a gentler opening.
+- **Screen shake setting:** turn off the boss quake shake in Options → Display; the quake, its sound and timing are unchanged.
 - **Less repetition:** optional faster walking, longer jumps, and separate EXP/gold rates up to 8x. Menus open and close faster.
 - **Better escorts:** potion-free first aid for Giles, obstacle-aware followers at Nasir's pace, and Thor's bridge crossing. The cloud-to-castle landing is more forgiving.
 - **Scenery map:** full area terrain with pan, zoom, recenter, discovered exits and destinations, treasure markers and early tablet hints. Visited scenery stays available after restarting.
@@ -118,7 +119,7 @@ These are the default **PC keyboard and Xbox-style physical controller labels**.
 **Windows updates:** open **Updates → Update Companion + installed games**. Companion checks the official stable Windows release, installs the package, then restarts and automatically finishes any required X68000 game build using cached inputs and tools. The sidebar and update window show **Companion** and **X68000 game** versions separately; an older game is marked **UPDATE NEEDED**. If you cancel or a build fails, the previous verified game remains available with that warning. Retry through **Updates → Finish X68000 game update** or **Update X68000 game**. Missing inputs may require selecting your game ZIP again. SNES-only installations do not build X68000. Both editions' saves/settings are kept. Automatic package replacement is for extracted release folders; source checkouts can update their local game without replacing Git files.
 
 **Coming from 0.6.0?** That launcher has no updater yet. Close both games and
-Companion, extract the **entire 0.6.13 ZIP over your existing release folder**,
+Companion, extract the **entire 0.6.14 ZIP over your existing release folder**,
 and replace the packaged files. Keep **local/** and **local-x68000/**; the ZIP
 contains neither folder. Open Companion and let any required game update finish,
 then play. Future package updates use **Updates**. If you modified the packaged source
