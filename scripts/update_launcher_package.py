@@ -1,6 +1,9 @@
 """Update only a managed launcher and help in an audited existing release.
 
 No game rebuild: retain engine identity and record its original source separately.
+With --engine, replace the Windows SNES engine with one built from the same
+generated program (--generated-manifest must match the release); its source is
+then --source-commit and its label --engine-version.
 Streams archives so the bundled, owner-authorized album need not be extracted.
 """
 import argparse
@@ -30,7 +33,15 @@ def main():
                         help='Include the ROM-free X68000 setup/runtime sources in the Windows release')
     parser.add_argument('--launcher-exe', type=Path,
                         help='Matching newly published Windows Companion apphost')
+    parser.add_argument('--engine', type=Path,
+                        help='New Windows SNES engine built from --source-commit')
+    parser.add_argument('--engine-version',
+                        help='Label for the new engine, e.g. 0.5.4')
+    parser.add_argument('--generated-manifest', type=Path,
+                        help='program_manifest.json the new engine was built from')
     args = parser.parse_args()
+    if (args.engine is None) != (args.engine_version is None) or (args.engine is None) != (args.generated_manifest is None):
+        raise ValueError('--engine, --engine-version and --generated-manifest go together')
     if args.output.exists():
         raise ValueError('Output must be fresh')
     root = Path(__file__).resolve().parents[1]
@@ -184,15 +195,31 @@ Source, downloads and help: https://github.com/rages4calm/LagoonSNESRecomp
                         'prebuilt_engine': False, 'auto_download_tools': True,
                         'administrator_required': False}}
         help_text = replacements['READ ME.txt'].decode('utf-8')
+    if args.engine is not None:
+        if not windows:
+            raise ValueError('Engine replacement is for the Windows release')
+        engine = args.engine.read_bytes()
+        if engine[:2] != b'MZ' or not 1024 * 1024 < len(engine) < 512 * 1024 * 1024:
+            raise ValueError('Expected a Windows SNES engine executable')
+        if sha(args.generated_manifest.read_bytes()) != contract['generated_manifest_sha256']:
+            raise ValueError('The new engine must use the release generated program')
+        if sha(engine) == contract['game_sha256']:
+            raise ValueError('Engine is unchanged; omit --engine')
+        replacements['game/LagoonSNESRecomp.exe'] = engine
     for name, data in replacements.items():
         contract['files'][name] = sha(data)
     recorded_engine = contract.get('engine_source_commit', contract.get('source_commit'))
-    if recorded_engine is not None and recorded_engine != args.engine_source_commit:
+    if args.engine is None and recorded_engine is not None and recorded_engine != args.engine_source_commit:
         raise ValueError('Engine source differs from the input release manifest')
+    if args.engine is not None and args.engine_source_commit != args.source_commit:
+        raise ValueError('A new engine is built from --source-commit')
     if len(args.engine_source_commit) != 40 or any(c not in '0123456789abcdef' for c in args.engine_source_commit):
         raise ValueError('Engine source must be a full commit identity')
     contract['engine_source_commit'] = args.engine_source_commit
     contract['engine_version'] = contract.get('engine_version', contract['version'])
+    if args.engine is not None:
+        contract['game_sha256'] = sha(replacements['game/LagoonSNESRecomp.exe'])
+        contract['engine_version'] = args.engine_version
     contract['source_commit'] = args.source_commit
     contract['version'] = args.version
     replacements[contract_name] = (json.dumps(contract, indent=2) + '\n').encode()
@@ -223,7 +250,8 @@ Source, downloads and help: https://github.com/rages4calm/LagoonSNESRecomp
     print(json.dumps({'passed': True, 'version': args.version, 'archive': args.output.name,
                       'sha256': digest, 'bytes': args.output.stat().st_size,
                       'source_commit': args.source_commit, 'engine_source_commit': contract['engine_source_commit'],
-                      'game_sha256': contract['game_sha256'], 'scope': 'Audited input archive; unchanged native SNES engine and bundled .NET runtime; managed launcher, generic X68000 sources and setup/help updated.'}))
+                      'game_sha256': contract['game_sha256'], 'engine_version': contract['engine_version'],
+                      'scope': 'Audited input archive; ' + ('new native SNES engine from the same generated program' if args.engine else 'unchanged native SNES engine') + ' and unchanged bundled .NET runtime; managed launcher, generic X68000 sources and setup/help updated.'}))
 
 
 if __name__ == '__main__':
