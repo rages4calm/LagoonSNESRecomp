@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.15 — December 21, 2026
+
+- **Area names show again in widescreen.** Entering a new area, the original game
+  names it on the black screen between areas ("Gold Cave"). In widescreen and the
+  zoomed-out views that card was painted over, so it never appeared; it now shows
+  exactly as it does in 4:3, for the same moment. 4:3 is unchanged. Thanks to the
+  streamer who noticed.
+  Windows only; the SNES engine is now 0.5.5. Linux and macOS stay 0.5.3.
+- **Updating from 0.6.14:** the new engine asks for **Game setup** once with your
+  original ROM. Saves and settings stay where they are.
+
 ## 0.6.14 — December 19, 2026
 
 - **Screen shake setting.** Options → Display → Screen shake. Turn it off and boss

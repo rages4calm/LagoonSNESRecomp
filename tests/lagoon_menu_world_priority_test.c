@@ -29,6 +29,13 @@ int LagoonMenuPresentation_Draw(uint8_t*d,size_t p,const uint8_t*s,size_t sp,uns
 void LagoonWideEntities_BlankField(uint8_t*d,size_t p,unsigned w,unsigned h){blank_calls++;unsigned left=(w-256)/2;for(unsigned y=0;y<h;y++){memset(d+y*p,0,left*4);memset(d+y*p+(left+256)*4,0,(w-left-256)*4);}}
 int LagoonSceneRenderer_TryPresent(uint8_t*d,size_t p,const uint8_t*r,size_t rp,unsigned w,unsigned h,uint64_t g){(void)d;(void)p;(void)r;(void)rp;(void)w;(void)h;(void)g;scene_calls++;return 0;}
 int LagoonSceneRenderer_ExactRoom(const uint8_t*r){(void)r;return 1;}
+#include "lagoon_zoom_transition77.h"
+static LagoonZoomTransition77 s_zoom_outgoing;static struct{unsigned valid;}s_zoom_geometry;
+#include "../src/lagoon_area_card.c"
+static int area_card(const uint8_t *f,size_t p,int w,int h){
+  return f&&g_ppu&&g_ram[0x100e]&&!(g_ppu->inidisp&0x80)&&(g_ppu->inidisp&15)&&w>=256&&h>=224&&
+      LagoonAreaCard_Identify(f+(size_t)((w-256)/2)*4,p);
+}
 #include "lagoon_draw_frame_under_test.inc"
 int main(void){
  g_ppu=&ppu;g_ppu->inidisp=15;unsigned checks=0;
@@ -58,6 +65,26 @@ int main(void){
   g_ppu->inidisp=15;s_completed_frame=4;
   assert(LagoonWide_DrawFrame((uint8_t*)dst,pitch,(uint8_t*)field,w,224,1));
   for(unsigned i=0;i<w*224;i++)assert(dst[i]==0xff000000);
+  /* The original area-name card is the one lit loader field that is shown:
+   * black except a short centred word. Its native centre owns the output,
+   * with black margins, even after the held black above. */
+  {unsigned c0=(w-256)/2;for(unsigned i=0;i<w*224;i++)field[i]=0xff000000;
+   for(unsigned y=104;y<112;y++)for(unsigned x=c0+100;x<c0+156;x+=2)field[y*w+x]=0xffe0e0e0;
+   field[110*w+c0+3]=0;scene_calls=blank_calls=0;
+   for(unsigned x=0;x<c0;x++)field[50*w+x]=0xff00ff00; /* margin garbage is never shown */
+   assert(LagoonWide_DrawFrame((uint8_t*)dst,pitch,(uint8_t*)field,w,224,1));
+   for(unsigned y=0;y<224;y++)for(unsigned x=0;x<w;x++)
+     assert(dst[y*w+x]==(x>=c0&&x<c0+256?field[y*w+x]:0));
+   assert(!scene_calls&&!blank_calls);
+   /* Not loading, forced blank, or a fuller picture: the card path refuses. */
+   g_ram[0x100e]=0;assert(!area_card((uint8_t*)field,pitch,(int)w,224));g_ram[0x100e]=255;
+   g_ppu->inidisp=0x8f;assert(!area_card((uint8_t*)field,pitch,(int)w,224));g_ppu->inidisp=15;
+   field[10*w+c0+128]=0xffe0e0e0;assert(!area_card((uint8_t*)field,pitch,(int)w,224));
+   for(unsigned i=0;i<w*224;i++)field[i]=0xff000000;
+   for(unsigned y=104;y<112;y++)for(unsigned x=c0+20;x<c0+76;x++)field[y*w+x]=0xffe0e0e0; /* off-centre */
+   assert(!area_card((uint8_t*)field,pitch,(int)w,224));
+   for(unsigned y=104;y<112;y++)for(unsigned x=c0+100;x<c0+156;x++)field[y*w+x]=0xff000000|(x*7919u&0xffffff); /* many colours */
+   assert(!area_card((uint8_t*)field,pitch,(int)w,224));}
   /* Proven incoming source with a refused independent mosaic packet still
    * preserves the current native center; no old-room canvas may replace it. */
   s_present_incoming_mosaic=1;for(unsigned i=0;i<w*224;i++)field[i]=0xffabcdef;
@@ -73,5 +100,5 @@ int main(void){
     assert(dst[y*w+x]==(x>=left&&x<left+256?0xffcdefab:0));
   g_config.widescreen=0;menu=1;scene_calls=0;assert(!LagoonWide_DrawFrame((uint8_t*)dst,pitch,(uint8_t*)field,w,224,1));assert(!scene_calls);checks++;
  }
- printf("PASS %u protocols: verified menu and proven incoming native center own output across loading/idle, active/fallback,256..800; refused mosaic keeps native center/blank margins across later refusal; loader blank never rebrightens old doorway; unknown/disabled fallback preserved\n",checks);return 0;
+ printf("PASS %u protocols: original area-name card shown mid-load with black margins; verified menu and proven incoming native center own output across loading/idle, active/fallback,256..800; refused mosaic keeps native center/blank margins across later refusal; loader blank never rebrightens old doorway; unknown/disabled fallback preserved\n",checks);return 0;
 }

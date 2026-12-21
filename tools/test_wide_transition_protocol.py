@@ -137,7 +137,7 @@ def main():
                      "snesrecomp/runner/src/snes/ppu_legacy.c", "-o", str(mosaic)], "mosaic-build")
         results["original_ppu_mosaic"] = run([str(mosaic), str(args.rom.resolve()),
                                                str(args.mosaic_prefix.resolve())], "mosaic")
-    sources = ["src/lagoon_widescreen.c", "src/lagoon_transition_present.c", "src/lagoon_menu_presentation.c",
+    sources = ["src/lagoon_widescreen.c", "src/lagoon_transition_present.c", "src/lagoon_menu_presentation.c", "src/lagoon_area_card.c",
                "src/lagoon_wide_entities.c", "tests/lagoon_menu_world_priority_test.c",
                "tests/lagoon_mosaic_readiness_test.c", "tests/lagoon_menu_presentation_test.c",
                "tests/lagoon_incoming_mosaic_test.c", "src/lagoon_scene_renderer.c", "src/lagoon_scene_renderer.h",

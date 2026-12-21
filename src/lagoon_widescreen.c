@@ -6,6 +6,7 @@
 #include "lagoon_wide_entities.h"
 #include "lagoon_wide_spell3.h"
 #include "lagoon_menu_presentation.h"
+#include "lagoon_area_card.h"
 #include "lagoon_state.h"
 #include "lagoon_scene_renderer.h"
 #include "lagoon_transition_present.h"
@@ -82,6 +83,13 @@ static struct {
   int left,top,valid;
 } s_zoom_geometry;
 static unsigned s_zoom_world_fallbacks,s_zoom_authored_fallbacks;
+/* Lit loader field showing only the original area-name card. */
+static int area_card(const uint8_t *field,size_t field_pitch,int width,int height){
+  if(!field||!g_ppu||!g_ram[0x100e]||(g_ppu->inidisp&0x80)||!(g_ppu->inidisp&15)||
+      width<256||height<224)return 0;
+  if(!LagoonAreaCard_Identify(field+(size_t)((width-256)/2)*4,field_pitch))return 0;
+  return 1;
+}
 static LagoonZoomTransition77 s_zoom_outgoing;
 static void report_zoom_placement(int world,int left,int top,int width,int height){
   const char *path=getenv("LAGOON_ZOOM_PLACEMENT_REPORT");if(!path||!*path)return;
@@ -226,6 +234,13 @@ void LagoonWide_PresentationCompose(uint8_t *dst,size_t pitch,int w,int h,
     const uint8_t *src,size_t sp,int sw,int sh){
   if(w==sw&&h==sh&&!LagoonSceneRenderer_GameOver(g_ram,g_rom,0x100000)){for(int y=0;y<h;y++)memcpy(dst+y*pitch,src+y*sp,w*4);return;}
   uint64_t generation=RtlStateGeneration();
+  /* The area-name card keeps its original 1x look at every zoom: the world
+   * canvas and the outgoing-room hold below would replace it with black. */
+  if(sh==224&&area_card(src,sp,sw,sh)){
+    for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+      memcpy(dst+y*pitch+x*4,src+(size_t)(y*sh/h)*sp+(x*sw/w)*4,4);
+    return;
+  }
   if(LagoonSceneRenderer_DrawView(dst,pitch,w,h,src,sp,sw,sh,generation)){
     LagoonBossHud_DrawDetached(dst,pitch,w,h,src,sp,sw,generation);
     unsigned room;
@@ -931,6 +946,15 @@ int LagoonWide_DrawFrame(uint8_t *dst,size_t pitch,const uint8_t *field,
    * either world presenter replace its exact source-pixel border/content. */
   if(LagoonMenuPresentation_Draw(dst,pitch,field,(size_t)width*4,
       (unsigned)width,(unsigned)height,g_ppu,g_ram,g_config.widescreen))return 1;
+  /* The original area-name card is lit mid-load. Show the game's own centre
+   * with black margins instead of the black transition hold below. */
+  if(area_card(field,(size_t)width*4,width,height)){
+    for(unsigned y=0;y<(unsigned)height;++y){
+      memset(dst+y*pitch,0,(size_t)width*4);
+      if(y<224)memcpy(dst+y*pitch+(size_t)((width-256)/2)*4,field+(size_t)y*width*4+(size_t)((width-256)/2)*4,256*4);
+    }
+    return 1;
+  }
   if(s_present_fallback)
     LagoonWideEntities_BlankField(dst,pitch,(unsigned)width,(unsigned)height);
   else if(s_outdoor_present)for(unsigned y=0;y<(unsigned)height && y<224;++y)
