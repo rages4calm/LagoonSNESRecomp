@@ -150,6 +150,8 @@ public sealed class GameAdapter : JsonGameAdapterBase
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
             { return new(false, "Setup readiness is incomplete. Run Game setup from a fresh extracted preview."); }
+            // An updated engine or a moved folder: not ready, so the ROM setup opens instead of an error that ends Companion.
+            catch (InvalidDataException ex) { return new(false, ex.Message); }
         }
         var executable = values["engine.path"].GetString() ?? "";
         var rom = values["rom.path"].GetString() ?? "";

@@ -32,17 +32,18 @@ $Config = Join-Path $Local 'config.ini'
 $Upgrade = $false
 if (Test-Path -LiteralPath $ReadyPath) {
     $Ready = Get-Content -LiteralPath $ReadyPath -Raw | ConvertFrom-Json
-    $HasConfig = $Ready.config -and (Test-Path -LiteralPath $Ready.config)
-    if ($Ready.package -eq $Contract.package -and $Ready.game_sha256 -eq $Contract.game_sha256 -and $HasConfig) {
+    # The settings beside this script count, not the recorded path: the folder may have been moved, or local/ copied here.
+    $HasConfig = Test-Path -LiteralPath $Config
+    $SameFolder = $Ready.executable -and [IO.Path]::GetFullPath($Ready.executable) -ieq [IO.Path]::GetFullPath($Exe)
+    if ($Ready.package -eq $Contract.package -and $Ready.game_sha256 -eq $Contract.game_sha256 -and $HasConfig -and $SameFolder) {
         Write-Output 'Setup already complete. Existing settings and saves were preserved.'; exit 0
     }
-    # An earlier Companion release set up this same folder and the package was
-    # updated in place with a changed engine. Same generated program, same
-    # executable location, settings present: refresh the receipt and the
+    # An earlier Companion release set up this folder and the package was updated
+    # with a changed engine, or its local/ now lives in another folder. Same
+    # generated program, settings present: refresh the receipt and the
     # package-managed local copies below, keeping settings and saves.
     $Upgrade = $HasConfig -and $Ready.package -match '^Lagoon-Companion-\d+\.\d+\.\d+-win-x64$' -and
-        $Ready.generated_manifest_sha256 -eq $Contract.generated_manifest_sha256 -and $Ready.executable -and
-        [IO.Path]::GetFullPath($Ready.executable) -ieq [IO.Path]::GetFullPath($Exe)
+        $Ready.generated_manifest_sha256 -eq $Contract.generated_manifest_sha256
     if (!$Upgrade) { throw 'Existing setup belongs to another package or is incomplete. Extract into a fresh folder; existing saves were preserved.' }
 }
 # Local copies that earlier releases shipped, by package path. Only these exact
