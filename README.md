@@ -2,14 +2,14 @@
 
 <p align="center"><img src="docs/branding/lagoon-logo.png" width="680" alt="Lagoon logo redrawn by DarkShadowRage"></p>
 
-[![Windows x64 0.6.15 - SNES and X68000](docs/badges/windows.svg?v=0.6.15)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.15/Lagoon-Companion-0.6.15-win-x64.zip)
+[![Windows x64 0.6.16 - SNES and X68000](docs/badges/windows.svg?v=0.6.16)](https://github.com/rages4calm/LagoonSNESRecomp/releases/download/v0.6.16/Lagoon-Companion-0.6.16-win-x64.zip)
 
-**Windows 0.6.15: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
+**Windows 0.6.16: SNES Enhanced and X68000 Enhanced in one Companion launcher.**
 Choose the version you want to play. Each has its own game files, settings, saves and achievements.
 
-**New in 0.6.15:** area names show again in **widescreen**. Entering a new area, the game names it on the black screen ("Gold Cave"); widescreen and the zoomed-out views were painting over that card. It now appears just as in 4:3. The SNES engine is now 0.5.5, so Companion asks for **Game setup** once with your ROM after updating; saves and settings stay. Includes 0.6.14's **Screen shake** setting (Options → Display, idea from gabbycat4), 0.6.13's RecompLauncher **Big Picture mode** and single Lagoon with SNES and X68000 editions, 0.6.12's **Easy Setup**, 0.6.10's unified updates and removal of the **0.72-second** shop/dialogue pause, plus the 60 Hz sound-drift fix. See the [changelog](CHANGELOG.md).
+**New in 0.6.16:** Companion opens again after an update. Updating an existing SNES setup to 0.6.14 or 0.6.15 could show "The native game build changed" and close; it now asks for your ROM once and plays, with saves and settings kept. **Stuck on that message?** Double-click **Choose ROM.cmd** in your Lagoon folder. Moved folders can be set up again, and the X68000 soundtrack plays from folders like `Bob's Games`. Fixes by g8x0. Includes 0.6.15's area names in **widescreen**, 0.6.14's **Screen shake** setting (Options → Display, idea from gabbycat4), 0.6.13's RecompLauncher **Big Picture mode** and single Lagoon with SNES and X68000 editions, 0.6.12's **Easy Setup**, 0.6.10's unified updates and removal of the **0.72-second** shop/dialogue pause, plus the 60 Hz sound-drift fix. See the [changelog](CHANGELOG.md).
 
-[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.15) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
+[Release notes and checksums](https://github.com/rages4calm/LagoonSNESRecomp/releases/tag/v0.6.16) | [Controls for both editions](docs/PLAYING.md) | [Screenshots](docs/screenshots/README.md) | [Changelog](CHANGELOG.md) | [Build and mod](docs/BUILDING.md)
 
 **Linux and macOS downloads remain SNES-only, version 0.5.3:**
 
@@ -119,7 +119,7 @@ These are the default **PC keyboard and Xbox-style physical controller labels**.
 **Windows updates:** open **Updates → Update Companion + installed games**. Companion checks the official stable Windows release, installs the package, then restarts and automatically finishes any required X68000 game build using cached inputs and tools. The sidebar and update window show **Companion** and **X68000 game** versions separately; an older game is marked **UPDATE NEEDED**. If you cancel or a build fails, the previous verified game remains available with that warning. Retry through **Updates → Finish X68000 game update** or **Update X68000 game**. Missing inputs may require selecting your game ZIP again. SNES-only installations do not build X68000. Both editions' saves/settings are kept. Automatic package replacement is for extracted release folders; source checkouts can update their local game without replacing Git files.
 
 **Coming from 0.6.0?** That launcher has no updater yet. Close both games and
-Companion, extract the **entire 0.6.15 ZIP over your existing release folder**,
+Companion, extract the **entire 0.6.16 ZIP over your existing release folder**,
 and replace the packaged files. Keep **local/** and **local-x68000/**; the ZIP
 contains neither folder. Open Companion and let any required game update finish,
 then play. Future package updates use **Updates**. If you modified the packaged source
