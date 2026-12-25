@@ -252,12 +252,12 @@ internal static class SettingsChecks
         controller.Reload(); Assert(controller.Snapshot.Values["audio.soundtrack"].GetString() == "snes", "Soundtrack Revert failed.");
         controller.SetOption("audio.soundtrack", OptionValue.From("x68000"));
         controller.Apply();
-        Assert(controller.Snapshot.Values["audio.soundtrack"].GetString() == "x68000" && File.ReadAllText(state).Contains(System.Text.Json.JsonSerializer.Serialize(musicFolder)), "Bundled soundtrack path was not selected automatically.");
+        Assert(controller.Snapshot.Values["audio.soundtrack"].GetString() == "x68000" && File.ReadAllText(state).Contains("path = \"" + musicFolder.Replace("\\", "\\\\") + "\""), "Bundled soundtrack path was not selected automatically.");
         Assert(File.ReadAllText(state).Contains("feature_id = \"x68000\"") && File.ReadAllText(state).Contains("setting = \"unknown value\""), "Soundtrack resource damaged unknown state.");
         controller.SetOption("audio.volume", OptionValue.From(37)); File.AppendAllText(audioManifest, "# changed externally\n");
         ExpectConflict(controller); controller.Reload();
         controller.SetOption("audio.soundtrack", OptionValue.From("snes")); controller.Apply();
-        Assert(File.ReadAllText(state).Contains(System.Text.Json.JsonSerializer.Serialize(musicFolder)), "Disabling soundtrack lost its retained resource path.");
+        Assert(File.ReadAllText(state).Contains("path = \"" + musicFolder.Replace("\\", "\\\\") + "\""), "Disabling soundtrack lost its retained resource path.");
         // New selectors replace the legacy Boolean and select exactly one
         // reward feature. Unknown settings and old non-reward features survive.
         Assert(!adapter.Definition.Options.Any(x=>x.Id=="qol.exp_boost"), "Legacy reward Boolean remains visible.");
