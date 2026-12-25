@@ -229,7 +229,7 @@ internal static partial class NativeSettings
         ApplyRewards(current, values, mods); ApplyInput(current, values, ini, keys);
         if (values["audio.soundtrack"].GetRawText() != current.Values["audio.soundtrack"].GetRawText())
             mods.SetFeature("x68000", values["audio.soundtrack"].GetString() == "x68000", "lagoon.soundtrack");
-        if (values["audio.soundtrack"].GetString() == "x68000" && mods.SoundtrackFolder() != BundledSoundtrackFolder(values))
+        if (values["audio.soundtrack"].GetString() == "x68000")
             mods.SetSoundtrackFolder(BundledSoundtrackFolder(values));
         // Per-file atomic replacement, with rollback if a later commit fails.
         // This is not a filesystem-wide transaction against power loss.
@@ -462,13 +462,19 @@ internal static partial class NativeSettings
         internal void SetSoundtrackFolder(string path)
         {
             EnsurePackage("lagoon.soundtrack");
+            // The engine reads \\ and \" but not JSON's \uXXXX, which JsonSerializer writes for ' & + and every accented letter.
+            var line = "path = \"" + path.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
             if (SoundtrackResource() is { } block)
             {
                 _ = SoundtrackFolder();
                 for (int j = block.Start + 1; j < block.End; j++)
-                    if (Assignment(lines[j], out var key, out _) && key == "path") { lines[j] = "path = " + JsonSerializer.Serialize(path); break; }
+                    if (Assignment(lines[j], out var key, out _) && key == "path")
+                    {
+                        if (lines[j] == line) return;
+                        lines[j] = line; break;
+                    }
             }
-            else lines.AddRange(new[] { "", "[[resource]]", "package_id = \"lagoon.soundtrack\"", "feature_id = \"x68000\"", "id = \"pack\"", "path = " + JsonSerializer.Serialize(path), "" });
+            else lines.AddRange(new[] { "", "[[resource]]", "package_id = \"lagoon.soundtrack\"", "feature_id = \"x68000\"", "id = \"pack\"", line, "" });
             Changed = true;
         }
         private void EnsurePackage(string packageId = "lagoon.quality")
