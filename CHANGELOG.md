@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.16 — December 25, 2026
+
+- **Companion opens again after an update.** Updating an existing SNES setup to 0.6.14
+  or 0.6.15 in Companion showed "The native game build changed" and closed the program.
+  It now opens Game setup: choose your ROM once and play. Saves and settings stay.
+  Already stuck? Double-click **Choose ROM.cmd** in your Lagoon folder, or extract the
+  0.6.16 ZIP over it.
+- **Moved or copied Lagoon folders can be set up again**, with saves and settings kept.
+- **The X68000 soundtrack plays from any folder name**, including names with an
+  apostrophe, `&`, `+` or accented letters, such as `Bob's Games`. If yours stayed
+  silent, change any setting in Companion and press Apply once.
+- All three fixes are by g8x0. Windows only. Both games are unchanged; the SNES engine
+  stays 0.5.5.
+
 ## 0.6.15 — December 21, 2026
 
 - **Area names show again in widescreen.** Entering a new area, the original game

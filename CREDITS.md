@@ -3,6 +3,8 @@
 - **DarkShadowRage** — contributed the redrawn box-art logo displayed in this
   repository. The underlying Lagoon name and original logo remain the property
   of their respective rights holders; the software license does not relicense them.
+- **g8x0** (github.com/g8x0) — setup after updates and folder moves, and the X68000
+  soundtrack in folders with special characters.
 - **gabbycat4** — the screen shake off option, from their Lagoon fork
   (github.com/gabbycat4/LagoonSNESRecomp).
 - **ZOOM and KEMCO** — the original Lagoon games. This project does not include

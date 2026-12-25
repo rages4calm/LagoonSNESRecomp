@@ -140,6 +140,8 @@ def main():
             replacements[relative] = source.read_bytes()
         replacements['Setup Lagoon.cmd'] = b'@echo off\r\nstart "" "%~dp0lagoon.Companion.exe" --game ask\r\n'
         replacements.pop('README.txt', None)
+        # Game setup is part of the launcher release: ship its current script too.
+        replacements['scripts/setup_windows.ps1'] = (root / 'scripts/setup_windows.ps1').read_bytes()
         replacements['READ ME.txt'] = ('''LAGOON COMPANION ''' + args.version + ''' - SNES + X68000 (Windows)
 
 1. Extract the entire ZIP into a writable folder.
